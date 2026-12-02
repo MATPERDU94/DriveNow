@@ -1,28 +1,67 @@
-# DriveNow — Diário de bordo
+24/09/2026
+Arranque do projeto: Formação do grupo e escolha do tema, inspirado na vertente autónoma da Bolt com carros conduzidos pelos próprios clientes em Guimarães.
 
-20/11/2026 · Mateus
+07/10/2026
+Por preencher.
 
-Registo do trabalho do Grupo 1 (PL5) no projeto DriveNow de IAIE, do mais recente para o mais antigo.
+14/10/2026
+Por preencher.
 
-| Data | O que foi feito | Decisões e problemas |
-| --- | --- | --- |
-| 20/11 | Requisitos, plano e funcionamento não técnico atualizados (RF18 a RF20, RI10 a RI12, RNF11 e RNF12; secções novas de revisões e oficina) | Moloni marcado como em pausa e SAP Build Apps como abandonado; o aviso dos documentos é uma nota no carro, não um email |
-| 20/11 | Revisões por km (diagrama 6): módulo `drivenow_danos` 19.0.1.3.0 com os km da próxima revisão, o serviço "Revisão" e o menu Frota → Revisões; backend tira do mapa os carros com "Revisão por fazer"; script `scripts/revisoes.py` | Revisão a cada 15 000 km para os 30 carros; ao atualizar o módulo, cada carro fica com o múltiplo de 15 000 km seguinte; ao concluir uma ordem, a próxima passa para +15 000 km. Sem n8n, é o backend que cria a ordem de revisão. Os menus novos só aparecem depois de recarregar a página do Odoo |
-| 20/11 | Trajeto da viagem: a reserva guarda o local de início e de fim; o backend pede o percurso pelas ruas ao serviço de rotas OSRM e guarda-o; mapa do trajeto no resumo da viagem | Trajeto simulado, porque o carro não é seguido por GPS; os km cobrados são os do painel. Se o OSRM não responder, a viagem termina na mesma e a app mostra a linha reta |
-| 20/11 | Preço por km: campo no tarifário do Odoo (`4_precos.csv`); a reserva guarda os km iniciais; km do painel obrigatórios no fim; preço = taxa + minutos × preço/min + km × preço/km + penalizações; app com o preço/km no mapa, na confirmação e no resumo | Preço/km por escalão da taxa de entrada: 0,10 €, 0,15 € (a maioria), 0,25 € e 0,40 €. Os km do painel não podem ser inferiores aos iniciais nem dar mais de 1000 km. O Odoo tem de estar ligado antes do backend ("Não foi possível contactar o Odoo") |
-| 20/11 | Documentação v3: arquitetura v3, diagramas 1 a 7 (novos: 6 Revisões por km e 7 Armazém e compras) e documento "Oficina, revisões e peças"; versões antigas em `doc/Diagramas/old version` | Diagramas 2 e 4 divididos (2a/2b e 4a/4b) por serem grandes. Carros elétricos: as revisões não têm óleo. Objeto do Git corrompido no portátil, resolvido com `git fsck` |
-| 18/11 | PL com o docente (ver ata de 18/11) | React aceite; Moloni em pausa (registo na AT tratado pelo regente); pagamentos só com cartões fictícios; tempo desde a reserva, com confirmação antes. A juntar: preço por km, trajeto simulado, revisões por km e oficina com stock de peças. Para a próxima aula: definir o que cada sistema faz |
-| 18/11 | Mapa da app passou para o OpenStreetMap; script `scripts/bloquear_carros.py` para testar o bloqueio por documentos caducados | O CARTO passou a mostrar "API KEY REQUIRED" e começou a exigir chave |
-| 17/11 | App em React a partir dos mockups (`src/frontend`), ligada ao backend: entrar, criar conta, mapa, reserva, viagem, estado do carro no início e no fim, viagem terminada, viagens e faturas, perfil; modo demonstração e versão num só ficheiro | Confirmação antes de reservar, com os dados do carro, porque o tempo conta desde a reserva. React em vez do SAP Build Apps (confirmado na PL de 18/11) |
-| 17/11 | Portátil preparado com o Odoo, o backend e a app; cópia de segurança do Odoo (frota, danos e documentos) | No portátil, a base de dados do Odoo chama-se "DriveNow": o backend dava 404 "No database is selected" até corrigir o `ODOO_DB` |
-| 16/11 | Diagrama 5: documentos dos carros (seguro, inspeção e IUC) no Odoo, 90 registos; bloqueio no backend; alerta diário no n8n; renovação testada | Os documentos ficam como contratos da viatura no Odoo; o alerta é uma nota no carro, sem email |
-| 16/11 | n8n instalado em Docker, com os fluxos cliente registado → SAP, viagem terminada → Odoo e dano reportado → Odoo; fluxos exportados para `infra/n8n/workflows` | O backend não recebia resposta do n8n (o Java pedia HTTP/2): forçado HTTP/1.1. Se o n8n falhar, o backend grava km e danos diretamente |
-| 16/11 | SAP: cliente criado pela API em rascunho, com papel de cliente (FLCU01) e morada; coleção do Postman exportada para o repositório | A ativação falha com "CHECK\_TABLE\_MISSING" (configuração do s20) e a `API_BUSINESS_PARTNER` não está ativa: pergunta para o docente |
-| 11/11 | SAP BTP trial e SAP Build Apps: conta, login próprio, permissões e projeto DriveNow; túnel Cloudflare e CORS no backend; primeiro ecrã com os carros reais | O booster automático falhou no identity provider e a configuração foi feita à mão. A edição gratuita do Build Apps foi anunciada como descontinuada |
-| 11/11 | Pagamentos simulados testados (`scripts/testar_fluxo.sh`): aprovado, recusado, dívida que bloqueia reservas e nova cobrança | Frontend adiado; prioridade às integrações |
-| 11/11 | Moloni: dados da empresa preenchidos | O registo da série na AT pede um subutilizador das Finanças: pedido ao Prof. Rui Dinis |
-| 11/11 | Reunião com o docente; plano atualizado; documento não técnico `doc/Funcionamento_DriveNow.md` | Arquitetura v2 aceite; Odoo para a frota considerado excelente. Ver ata de 11/11 |
-| 05/11 a 10/11 | Odoo 19 em Docker com 30 viaturas e módulo `drivenow_danos` (danos e tarifário); backend Spring Boot (mapa GPS, reservas, relatos, danos, preço); Moloni ligado; Postman com o SAP; diagramas 1 a 5 refeitos | React substituído pelo SAP Build Apps; n8n para orquestrar; Odoo como referência das viaturas porque os produtos do s20 são da Global Bike |
-| 04/11 | Plano de arranque do projeto: passos 1 a 6 e divisão inicial de tarefas | Arquitetura inicial com React e Spring Boot |
+21/10/2026
+Por preencher.
 
-As datas entre 05/11 e 10/11 estão agrupadas; acertar o dia de cada tarefa, se for preciso. A partir de 17/11 as datas seguem os commits no GitHub; a documentação v3 começou a ser feita logo a seguir à PL de 18/11.
+25/10/2026
+Por preencher.
+
+28/10/2026
+Por preencher.
+
+30/10/2026
+Por preencher.
+
+04/11/2026
+Aula de avaliação: Indicação do docente para descomplicar a estrutura geral do projeto e eliminar o conceito de hubs de estacionamento, simplificando a arquitetura do trabalho.
+
+05/11/2026 a 10/11/2026
+Base técnica e integrações: Configuração do Odoo 19 em Docker com 30 viaturas e módulo drivenow_danos (danos e tarifário), backend Spring Boot (mapa GPS, reservas, relatos, danos, preço), ligação ao Moloni, coleção Postman com o SAP e refazer dos diagramas 1 a 5.
+
+Decisões de arquitetura: Substituição do React pelo SAP Build Apps, adoção do n8n para orquestração e definição do Odoo como referência das viaturas (dado que os produtos do s20 são da Global Bike).
+
+11/11/2026
+Acompanhamento e documentação: Aula com atualização do plano e criação do documento não técnico doc/Funcionamento_DriveNow.md (ver ata de 11/11), com aceitação da arquitetura v2 e avaliação positiva do uso do Odoo para a frota.
+
+SAP BTP e Build Apps: Configuração de conta SAP BTP trial, login próprio, permissões e projeto DriveNow, juntamente com túnel Cloudflare, CORS no backend e primeiro ecrã com carros reais. O booster automático falhou no identity provider (configurado manualmente), e foi anunciada a descontinuação da edição gratuita do Build Apps.
+
+Pagamentos simulados e Moloni: Testes de pagamentos simulados via scripts/testar_fluxo.sh (aprovado, recusado, dívida que bloqueia reservas e nova cobrança), adiando o frontend para priorizar integrações. Preenchidos os dados da empresa no Moloni, com pedido ao Prof. Rui Dinis de um subutilizador das Finanças para registo da série na AT.
+
+16/11/2026
+Documentos dos carros (Diagrama 5): Registo de 90 documentos (seguro, inspeção e IUC) como contratos de viatura no Odoo, com bloqueio no backend, alerta diário no n8n e renovação testada. O alerta passa a ser uma nota no carro, sem envio de email.
+
+Orquestração com n8n: Instalação do n8n em Docker com os fluxos cliente registado → SAP, viagem terminada → Odoo e dano reportado → Odoo, exportados para infra/n8n/workflows. Resolvida a ausência de resposta do n8n ao backend (que pedia HTTP/2 em Java) forçando HTTP/1.1, com gravação direta de km e danos pelo backend se o n8n falhar.
+
+Integração SAP: Criação de cliente pela API em rascunho com papel de cliente (FLCU01) e morada, e exportação da coleção do Postman para o repositório. A ativação falha com CHECK_TABLE_MISSING (configuração do s20) e a API_BUSINESS_PARTNER não está ativa, ficando a questão registada para o docente.
+
+17/11/2026
+Aplicação em React: Desenvolvimento da app em React a partir dos mockups (src/frontend) ligada ao backend, cobrindo entrar, criar conta, mapa, reserva, viagem, estado do carro no início e no fim, viagem terminada, viagens e faturas, perfil, modo demonstração e versão num só ficheiro. Inclui confirmação prévia antes de reservar com dados do carro por o tempo contar desde a reserva, em substituição do SAP Build Apps (confirmado na PL de 18/11).
+
+Ambiente do portátil e cópia de segurança: Preparação do portátil com Odoo, backend e app, e criação de cópia de segurança do Odoo (frota, danos e documentos). Corrigido erro 404 No database is selected no backend ajustando ODOO_DB para "DriveNow", nome da base de dados no portátil.
+
+18/11/2026
+Aula PL: Sessão prática com o docente (conforme ata de 18/11), com validação do React, Moloni em pausa (registo na AT tratado pelo regente), pagamentos apenas com cartões fictícios e contagem do tempo desde a reserva com confirmação prévia. Definido o acréscimo de preço por km, trajeto simulado, revisões por km e oficina com stock de peças, ficando para a próxima aula a definição das responsabilidades de cada sistema.
+
+Mapa e bloqueio por documentos: Migração do mapa da app para o OpenStreetMap após o CARTO passar a exigir chave (API KEY REQUIRED), e criação do script scripts/bloquear_carros.py para testar o bloqueio por documentos caducados.
+
+Aula online e revisão adicional com o docente: Atualizações do que foi discutido na última aula online (com apenas um elemento do grupo presente), apresentação de dificuldades ao professor, revisão das alterações com o professor avaliador e demonstração do trabalho realizado até ao momento. Alerta do professor para considerar alterar a base de dados para MySQL (por potencial maior resiliência), referência exemplificativa de 0,30 $ por km, pedido para a semana seguinte da relação entre Moloni, SAP e middleware, e definição/finalização da tabela mestre.
+
+20/11/2026
+Requisitos e documentação v3: Atualizados os requisitos (RF18 a RF20, RI10 a RI12, RNF11 e RNF12), plano e funcionamento não técnico, com novas secções de revisões e oficina. Criada a documentação v3 (arquitetura v3, diagramas 1 a 7, com os novos diagramas 6 Revisões por km e 7 Armazém e compras, e o documento "Oficina, revisões e peças"), movendo as versões antigas para doc/Diagramas/old version.
+
+Decisões e notas: Moloni marcado como em pausa e SAP Build Apps como abandonado; o aviso dos documentos passa a ser uma nota no carro, sem envio de email. Diagramas 2 e 4 divididos (2a/2b e 4a/4b) por serem extensos, e nas revisões de carros elétricos não há troca de óleo. Objeto do Git corrompido no portátil resolvido com git fsck.
+
+Revisões por km (Diagrama 6): Atualizado o módulo drivenow_danos (19.0.1.3.0) com os km da próxima revisão, o serviço "Revisão" e o menu Frota → Revisões, acompanhado do script scripts/revisoes.py. O backend retira do mapa os carros com "Revisão por fazer".
+
+Regras e funcionamento das revisões: Revisão a cada 15 000 km para os 30 carros; ao atualizar o módulo, cada carro fica com o múltiplo de 15 000 km seguinte, e ao concluir uma ordem, a próxima passa para mais 15 000 km. A criação da ordem de revisão é feita pelo backend (sem n8n), e os menus novos no Odoo só surgem após recarregar a página.
+
+Trajeto da viagem: A reserva guarda os locais de início e de fim, o backend pede o percurso pelas ruas ao serviço de rotas OSRM e guarda-o, e o resumo da viagem apresenta o mapa do trajeto. Trajeto simulado por falta de seguimento GPS, sendo os km cobrados os do painel; se o OSRM não responder, a viagem termina na mesma e a app mostra a linha reta.
+
+Preço por km: Adicionado campo no tarifário do Odoo (4_precos.csv), com a reserva a guardar os km iniciais e exigindo os km do painel no fim, segundo a fórmula taxa + minutos × preço/min + km × preço/km + penalizações, visível na app no mapa, na confirmação e no resumo. Escalões por taxa de entrada em 0,10 €, 0,15 € (a maioria), 0,25 € e 0,40 €; os km do painel não podem ser inferiores aos iniciais nem exceder 1000 km, e o Odoo tem de arrancar antes do backend (caso contrário surge "Não foi possível contactar o Odoo").
