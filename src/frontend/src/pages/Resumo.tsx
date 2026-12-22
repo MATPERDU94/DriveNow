@@ -219,13 +219,17 @@ export default function Resumo() {
               </b>
               <span>
                 {r.estadoFatura === 'RASCUNHO'
-                  ? 'Criada no sistema de faturação; fica emitida assim que for confirmada.'
+                  ? 'Criada no Moloni em rascunho, ainda sem validade fiscal. Pode ver o rascunho e guardá-lo em PDF.'
                   : `Enviada para ${utilizador?.email ?? 'o seu email'}`}
               </span>
             </div>
             {r.faturaPdfUrl ? (
-              <Botao variante="outline" className="btn--md" onClick={() => abrirFatura(r, modelo, utilizador?.email)}>
+              <Botao variante="outline" className="btn--md" onClick={() => abrirFatura(r, modelo, utilizador)}>
                 Descarregar PDF
+              </Botao>
+            ) : r.estadoFatura === 'RASCUNHO' ? (
+              <Botao variante="outline" className="btn--md" onClick={() => abrirFatura(r, modelo, utilizador)}>
+                Ver rascunho
               </Botao>
             ) : null}
           </>

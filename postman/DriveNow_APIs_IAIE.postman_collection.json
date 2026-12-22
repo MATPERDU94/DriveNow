@@ -1,0 +1,4395 @@
+{
+	"info": {
+		"_postman_id": "477fd0bc-9f56-4fc5-9cb2-459cc7daaa15",
+		"name": "DriveNow — APIs (IAIE)",
+		"description": "Testes das APIs usadas pela DriveNow: SAP s20 (OData), Moloni, Odoo e o backend Spring Boot.\n\nAntes de começar, escolher o ambiente DriveNow no canto superior direito. Variáveis do ambiente:\n- SAP: sap_url (sem / no fim, ex. https://s20.gb.ucc.cit.tum.de), sap_client (305), sap_user (LEARN-###), sap_password\n- Moloni: moloni_url (https://api.moloni.pt/v1), moloni_client_id, moloni_client_secret, moloni_username, moloni_password, moloni_company_id\n- Odoo: odoo_url (http://localhost:8069), odoo_db, odoo_api_key\n- Backend: backend_url (http://localhost:8080)\n\nPalavras-passe e chaves só no valor local (Current value), para não irem para o Git.\nOs ids e tokens que os pedidos guardam ficam nas variáveis da coleção (separador Variables).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "60106342",
+		"_collection_link": "https://go.postman.co/collection/60106342-477fd0bc-9f56-4fc5-9cb2-459cc7daaa15?source=collection_link"
+	},
+	"item": [
+		{
+			"name": "1. SAP s20 (OData)",
+			"item": [
+				{
+					"name": "1.1 Consultas",
+					"item": [
+						{
+							"name": "Catálogo de serviços (primeiros 50)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const r = pm.response.json().d.results;",
+											"console.log(r.map(s => s.TechnicalServiceName + \" v\" + s.TechnicalServiceVersion).join(\"\\n\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/ServiceCollection?$select=TechnicalServiceName,TechnicalServiceVersion,Title&$top=50&$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"IWFND",
+										"CATALOGSERVICE;v=2",
+										"ServiceCollection"
+									],
+									"query": [
+										{
+											"key": "$select",
+											"value": "TechnicalServiceName,TechnicalServiceVersion,Title"
+										},
+										{
+											"key": "$top",
+											"value": "50"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Lista os serviços OData publicados no s20."
+							},
+							"response": []
+						},
+						{
+							"name": "Catálogo: procurar serviços de vendas",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const r = pm.response.json().d.results;",
+											"console.log(r.length + \" serviço(s):\\n\" + r.map(s => s.TechnicalServiceName + \" - \" + s.Title).join(\"\\n\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/ServiceCollection?$filter=substringof('SALES',TechnicalServiceName) eq true&$select=TechnicalServiceName,TechnicalServiceVersion,Title&$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"IWFND",
+										"CATALOGSERVICE;v=2",
+										"ServiceCollection"
+									],
+									"query": [
+										{
+											"key": "$filter",
+											"value": "substringof('SALES',TechnicalServiceName) eq true"
+										},
+										{
+											"key": "$select",
+											"value": "TechnicalServiceName,TechnicalServiceVersion,Title"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Procura no catálogo os serviços com SALES no nome, para responder à dúvida\n\"que serviço usar para registar vendas\". Muda 'SALES' para 'ORDER' ou 'SD' para alargar a pesquisa.\nUm serviço pode aparecer no catálogo e mesmo assim dar 404 se não estiver ativo no servidor."
+							},
+							"response": []
+						},
+						{
+							"name": "Business Partners: os 10 mais recentes criados por mim",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"console.log(pm.response.json().d.results.length + \" Business Partner(s)\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/I_BusinessPartner?$filter=CreatedByUser eq '{{sap_user}}'&$select=BusinessPartner,FirstName,LastName,CreationDate&$orderby=CreationDate desc&$top=10&$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"I_BusinessPartner"
+									],
+									"query": [
+										{
+											"key": "$filter",
+											"value": "CreatedByUser eq '{{sap_user}}'"
+										},
+										{
+											"key": "$select",
+											"value": "BusinessPartner,FirstName,LastName,CreationDate"
+										},
+										{
+											"key": "$orderby",
+											"value": "CreationDate desc"
+										},
+										{
+											"key": "$top",
+											"value": "10"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Exemplo do guia técnico (ponto 4): filtra pelos registos criados pelo nosso utilizador LEARN."
+							},
+							"response": []
+						},
+						{
+							"name": "Business Partners: primeiros 10",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/I_BusinessPartner?$select=BusinessPartner,BusinessPartnerCategory,FirstName,LastName,OrganizationBPName1&$top=10&$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"I_BusinessPartner"
+									],
+									"query": [
+										{
+											"key": "$select",
+											"value": "BusinessPartner,BusinessPartnerCategory,FirstName,LastName,OrganizationBPName1"
+										},
+										{
+											"key": "$top",
+											"value": "10"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Leitura simples de Business Partners (prova que a ligação e a autenticação funcionam)."
+							},
+							"response": []
+						},
+						{
+							"name": "Business Partner: metadados ($metadata)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/$metadata",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"$metadata"
+									]
+								},
+								"description": "Descreve as entidades e os campos do serviço (XML). Útil para ver os campos de C_BusinessPartner\nantes de criar um Business Partner."
+							},
+							"response": []
+						},
+						{
+							"name": "Produtos (UI_PRODUCTLIST): conjuntos de entidades",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"console.log(\"EntitySets: \" + pm.response.json().d.EntitySets.join(\", \"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/UI_PRODUCTLIST/?$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"UI_PRODUCTLIST",
+										""
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Documento do serviço: devolve os nomes dos conjuntos de entidades (EntitySets).\nPara ler os produtos, acrescenta ao endereço o nome do conjunto e ?$top=10&$format=json."
+							},
+							"response": []
+						},
+						{
+							"name": "Encomendas (LORD_ODATA_ORDER_SRV): conjuntos de entidades",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"console.log(\"EntitySets: \" + pm.response.json().d.EntitySets.join(\", \"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/LORD_ODATA_ORDER_SRV/?$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"LORD_ODATA_ORDER_SRV",
+										""
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Serviço de encomendas: no s20 só permite consulta."
+							},
+							"response": []
+						}
+					],
+					"description": "Pedidos GET. A autenticação (Basic, LEARN-###) e o cabeçalho sap-client vêm da pasta e do ambiente."
+				},
+				{
+					"name": "1.2 Criar Business Partner (escrita com token CSRF)",
+					"item": [
+						{
+							"name": "1. Obter token CSRF",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const t = pm.response.headers.get(\"x-csrf-token\");",
+											"pm.test(\"Token CSRF recebido\", () => pm.expect(t).to.be.a(\"string\").and.not.eql(\"Required\"));",
+											"pm.collectionVariables.set(\"sap_csrf_token\", t);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "Fetch",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										""
+									]
+								},
+								"description": "Passo 1 e 2 do guia técnico: pede o token com X-CSRF-Token: Fetch e guarda-o na variável sap_csrf_token.\nO Postman guarda também os cookies da sessão, que têm de acompanhar o POST."
+							},
+							"response": []
+						},
+						{
+							"name": "2. Criar Business Partner (rascunho)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"if (pm.response.code === 403) {",
+											"    console.log(\"Token CSRF inválido ou expirado: corre outra vez '1. Obter token CSRF'.\");",
+											"}",
+											"const d = pm.response.json().d;",
+											"pm.collectionVariables.set(\"sap_bp_draft_uri\", d.__metadata.uri);",
+											"pm.collectionVariables.set(\"sap_bp_draft_uuid\", d.DraftUUID);",
+											"console.log(\"Rascunho criado: \" + d.__metadata.uri);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"BusinessPartnerCategory\": \"1\",\n  \"FirstName\": \"Cliente\",\n  \"LastName\": \"DriveNow {{$timestamp}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"C_BusinessPartner"
+									]
+								},
+								"description": "Passo 3 e 4 do guia técnico. Cria um Business Partner pessoa (categoria 1) em modo rascunho (draft).\nSe der 403 \"CSRF token validation failed\", corre outra vez o pedido 1 (o token expira).\nSe o SAP recusar um campo, confirma os nomes em C_BusinessPartnerType no $metadata."
+							},
+							"response": []
+						},
+						{
+							"name": "3. Ler o rascunho criado",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}?$format=json",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Lê o rascunho criado no pedido 2 (endereço guardado em sap_bp_draft_uri)."
+							},
+							"response": []
+						},
+						{
+							"name": "4. Adicionar papel de cliente (FLCU01)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"const d = pm.response.json().d;",
+											"pm.collectionVariables.set(\"sap_bp_role_uri\", d.__metadata.uri);",
+											"console.log(\"Papel criado: \" + d.__metadata.uri);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"BusinessPartnerRole\": \"FLCU01\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BusinessPartnerRole",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BusinessPartnerRole"
+									]
+								},
+								"description": "Acrescenta ao rascunho o papel FLCU01 (cliente). Usa o endereço guardado no passo 2."
+							},
+							"response": []
+						},
+						{
+							"name": "5. Preencher o papel (PATCH)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"BusinessPartnerRoleForEdit\": \"FLCU01\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{sap_bp_role_uri}}",
+									"host": [
+										"{{sap_bp_role_uri}}"
+									]
+								},
+								"description": "Preenche o campo BusinessPartnerRoleForEdit do papel criado no passo 4 (endereço em sap_bp_role_uri)."
+							},
+							"response": []
+						},
+						{
+							"name": "6. Adicionar morada",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"Country\": \"PT\",\n  \"CityName\": \"Guimarães\",\n  \"PostalCode\": \"4810-225\",\n  \"StreetName\": \"Largo do Toural\",\n  \"HouseNumber\": \"1\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BusinessPartnerAddress",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BusinessPartnerAddress"
+									]
+								},
+								"description": "Morada fixa de Guimarães, igual à que o fluxo n8n envia."
+							},
+							"response": []
+						},
+						{
+							"name": "7. Ver os papéis do rascunho",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const r = pm.response.json().d.results;",
+											"pm.test(\"Tem o papel FLCU01\", () => pm.expect(r.map(x => x.BusinessPartnerRole)).to.include(\"FLCU01\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BusinessPartnerRole?$format=json",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BusinessPartnerRole"
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Confirma que o papel ficou gravado no rascunho."
+							},
+							"response": []
+						},
+						{
+							"name": "8. Tentar ativar o Business Partner (falha no s20)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"console.log(\"Ativação -> HTTP \" + pm.response.code);",
+											"try { console.log(pm.response.json().error.message.value); } catch (e) { console.log(pm.response.text().slice(0, 500)); }"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartnerActivation?BusinessPartner=''&DraftUUID=guid'{{sap_bp_draft_uuid}}'&IsActiveEntity=false",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"C_BusinessPartnerActivation"
+									],
+									"query": [
+										{
+											"key": "BusinessPartner",
+											"value": "''"
+										},
+										{
+											"key": "DraftUUID",
+											"value": "guid'{{sap_bp_draft_uuid}}'"
+										},
+										{
+											"key": "IsActiveEntity",
+											"value": "false"
+										}
+									]
+								},
+								"description": "Ação de ativação do rascunho. No s20 devolve sempre erro (ver descrição da pasta): o rascunho fica visível no Fiori \"Manage Business Partner Master Data\" com o filtro Editing Status = Own Draft, mas não chega a Business Partner ativo."
+							},
+							"response": []
+						}
+					],
+					"description": "Correr pela ordem 1 → 8 (é o que o fluxo n8n \"cliente-registado\" faz quando alguém cria conta na app).\nO passo 8 (ativar) falha sempre no s20: com morada dá CHECK_TABLE_MISSING (Time Dependency_Addresses) e sem morada dá \"BP doesn't have a current standard address\". Fica guardado para documentar a dificuldade.\nSe der 403 \"CSRF token validation failed\", corre outra vez o 1."
+				},
+				{
+					"name": "1.3 Serviços em falta no s20",
+					"item": [
+						{
+							"name": "API_SALES_QUOTATION_SRV",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"console.log(\"API_SALES_QUOTATION_SRV -> HTTP \" + pm.response.code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/API_SALES_QUOTATION_SRV/?$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"API_SALES_QUOTATION_SRV",
+										""
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Testado a 11/11: 404, serviço não ativo. Guardado para documentar o teste no relatório."
+							},
+							"response": []
+						},
+						{
+							"name": "API_SALES_ORDER_SRV",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"console.log(\"API_SALES_ORDER_SRV -> HTTP \" + pm.response.code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/API_SALES_ORDER_SRV/?$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"API_SALES_ORDER_SRV",
+										""
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Serviço standard de encomendas de venda. Confirmar se está ativo no s20."
+							},
+							"response": []
+						},
+						{
+							"name": "API_BUSINESS_PARTNER",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"console.log(\"API_BUSINESS_PARTNER -> HTTP \" + pm.response.code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartner?$top=1&$format=json",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"API_BUSINESS_PARTNER",
+										"A_BusinessPartner"
+									],
+									"query": [
+										{
+											"key": "$top",
+											"value": "1"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "API standard de Business Partners (a que permitiria ativar clientes). Verifica se existe no s20."
+							},
+							"response": []
+						},
+						{
+							"name": "SD_SALES_ORDER_IMPORT",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"console.log(\"SD_SALES_ORDER_IMPORT -> HTTP \" + pm.response.code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/SD_SALES_ORDER_IMPORT/$metadata",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"SD_SALES_ORDER_IMPORT",
+										"$metadata"
+									]
+								},
+								"description": "Serviço de importação de encomendas de venda. Verifica se existe no s20."
+							},
+							"response": []
+						}
+					],
+					"description": "Estes pedidos não têm testes de sucesso: servem para registar o código HTTP que o s20 devolve (para o relatório)."
+				}
+			],
+			"description": "Servidor SAP s20 da universidade (cliente 305). Autenticação Basic com o utilizador LEARN-### de cada um.",
+			"auth": {
+				"type": "basic",
+				"basic": [
+					{
+						"key": "username",
+						"value": "{{sap_user}}",
+						"type": "string"
+					},
+					{
+						"key": "password",
+						"value": "{{sap_password}}",
+						"type": "string"
+					}
+				]
+			}
+		},
+		{
+			"name": "2. Moloni",
+			"item": [
+				{
+					"name": "2.1 Autenticação",
+					"item": [
+						{
+							"name": "Login (grant_type=password)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"access_token recebido\", () => pm.expect(j.access_token, JSON.stringify(j)).to.be.a(\"string\"));",
+											"pm.collectionVariables.set(\"moloni_access_token\", j.access_token);",
+											"pm.collectionVariables.set(\"moloni_refresh_token\", j.refresh_token);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{moloni_url}}/grant/?grant_type=password&client_id={{moloni_client_id}}&client_secret={{moloni_client_secret}}&username={{moloni_username}}&password={{moloni_password}}",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"grant",
+										""
+									],
+									"query": [
+										{
+											"key": "grant_type",
+											"value": "password"
+										},
+										{
+											"key": "client_id",
+											"value": "{{moloni_client_id}}"
+										},
+										{
+											"key": "client_secret",
+											"value": "{{moloni_client_secret}}"
+										},
+										{
+											"key": "username",
+											"value": "{{moloni_username}}"
+										},
+										{
+											"key": "password",
+											"value": "{{moloni_password}}"
+										}
+									]
+								},
+								"description": "Autenticação de aplicações nativas (guia técnico, ponto 5). Guarda o access_token (dura 1 hora)\ne o refresh_token. Os restantes pedidos do Moloni usam o access_token no endereço."
+							},
+							"response": []
+						},
+						{
+							"name": "Renovar token (refresh_token)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"access_token recebido\", () => pm.expect(j.access_token, JSON.stringify(j)).to.be.a(\"string\"));",
+											"pm.collectionVariables.set(\"moloni_access_token\", j.access_token);",
+											"pm.collectionVariables.set(\"moloni_refresh_token\", j.refresh_token);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{moloni_url}}/grant/?grant_type=refresh_token&client_id={{moloni_client_id}}&client_secret={{moloni_client_secret}}&refresh_token={{moloni_refresh_token}}",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"grant",
+										""
+									],
+									"query": [
+										{
+											"key": "grant_type",
+											"value": "refresh_token"
+										},
+										{
+											"key": "client_id",
+											"value": "{{moloni_client_id}}"
+										},
+										{
+											"key": "client_secret",
+											"value": "{{moloni_client_secret}}"
+										},
+										{
+											"key": "refresh_token",
+											"value": "{{moloni_refresh_token}}"
+										}
+									]
+								},
+								"description": "Quando o access_token expira (erro invalid_token), renova-o sem voltar a enviar a palavra-passe."
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "2.2 Configuração da empresa",
+					"item": [
+						{
+							"name": "Empresas (companies/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(e => e.company_id + \" - \" + e.name + \" (NIF \" + e.vat + \")\").join(\"\\n\"));",
+											"if (!pm.environment.get(\"moloni_company_id\")) {",
+											"    pm.environment.set(\"moloni_company_id\", j[0].company_id);",
+											"}",
+											"console.log(\"moloni_company_id = \" + pm.environment.get(\"moloni_company_id\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/companies/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"companies",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lista as empresas da conta. Se moloni_company_id estiver vazio no ambiente, fica com a primeira.\nA conta pode ter também a \"Empresa Demonstração\": confirma na consola qual é a vossa."
+							},
+							"response": []
+						},
+						{
+							"name": "Séries de documentos (documentSets/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(x => JSON.stringify(x)).join('\\n'));",
+											"const escolhido = j[0];",
+											"pm.collectionVariables.set(\"moloni_document_set_id\", escolhido.document_set_id);",
+											"console.log(\"moloni_document_set_id = \" + escolhido.document_set_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/documentSets/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"documentSets",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lista as séries. A série usada nas faturas tem de estar comunicada à AT; é aqui que se vê se existe\ne qual o id. O erro \"document_set_wsat_id must be valid\" na fatura indica que a série não está comunicada."
+							},
+							"response": []
+						},
+						{
+							"name": "Impostos (taxes/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(t => t.tax_id + ' - ' + t.name + ' (' + t.value + '%)').join('\\n'));",
+											"const escolhido = j.find(t => Number(t.value) === 23) || j[0];",
+											"pm.collectionVariables.set(\"moloni_tax_id\", escolhido.tax_id);",
+											"console.log(\"moloni_tax_id = \" + escolhido.tax_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/taxes/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"taxes",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Guarda o id do IVA a 23% (taxa normal), usado nos artigos e nas linhas da fatura."
+							},
+							"response": []
+						},
+						{
+							"name": "Categorias de artigos (productCategories/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(c => c.category_id + ' - ' + c.name).join('\\n'));",
+											"const escolhido = j.find(c => /drivenow/i.test(c.name)) || j[0];",
+											"pm.collectionVariables.set(\"moloni_category_id\", escolhido.category_id);",
+											"console.log(\"moloni_category_id = \" + escolhido.category_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"parent_id\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/productCategories/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"productCategories",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Guarda a primeira categoria. Se a lista vier vazia, corre 'Criar categoria DriveNow'."
+							},
+							"response": []
+						},
+						{
+							"name": "Criar categoria DriveNow (só se a lista vier vazia)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_category_id\", j.category_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"parent_id\": 0,\n  \"name\": \"DriveNow\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/productCategories/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"productCategories",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Só é preciso se a conta ainda não tiver nenhuma categoria de artigos."
+							},
+							"response": []
+						},
+						{
+							"name": "Unidades de medida (measurementUnits/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(u => u.unit_id + ' - ' + u.name + ' (' + u.short_name + ')').join('\\n'));",
+											"const escolhido = j.find(u => /servi/i.test(u.name)) || j.find(u => /^un/i.test(u.short_name || u.name)) || j[0];",
+											"pm.collectionVariables.set(\"moloni_unit_id\", escolhido.unit_id);",
+											"console.log(\"moloni_unit_id = \" + escolhido.unit_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/measurementUnits/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"measurementUnits",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Guarda a unidade usada nos artigos (prefere \"Serviço\" ou \"Unidade\")."
+							},
+							"response": []
+						},
+						{
+							"name": "Prazos de vencimento (maturityDates/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(x => JSON.stringify(x)).join('\\n'));",
+											"const escolhido = j[0];",
+											"pm.collectionVariables.set(\"moloni_maturity_date_id\", escolhido.maturity_date_id);",
+											"console.log(\"moloni_maturity_date_id = \" + escolhido.maturity_date_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/maturityDates/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"maturityDates",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Necessário para criar clientes."
+							},
+							"response": []
+						},
+						{
+							"name": "Métodos de pagamento (paymentMethods/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Lista não vazia\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"console.log(j.map(x => JSON.stringify(x)).join('\\n'));",
+											"const escolhido = j[0];",
+											"pm.collectionVariables.set(\"moloni_payment_method_id\", escolhido.payment_method_id);",
+											"console.log(\"moloni_payment_method_id = \" + escolhido.payment_method_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/paymentMethods/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"paymentMethods",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Necessário para criar clientes."
+							},
+							"response": []
+						}
+					],
+					"description": "Correr uma vez, pela ordem, depois do login. Cada pedido guarda o id de que os seguintes precisam."
+				},
+				{
+					"name": "2.3 Artigos DriveNow (DN-TAXA, DN-MIN, DN-KM, DN-DANO)",
+					"item": [
+						{
+							"name": "Criar artigo DN-TAXA",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_product_taxa_id\", j.product_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"category_id\": {{moloni_category_id}},\n  \"type\": 2,\n  \"name\": \"Taxa de entrada DriveNow\",\n  \"reference\": \"DN-TAXA\",\n  \"price\": 8.1301,\n  \"unit_id\": {{moloni_unit_id}},\n  \"has_stock\": 0,\n  \"stock\": 0,\n  \"taxes\": [\n    {\n      \"tax_id\": {{moloni_tax_id}},\n      \"value\": 23,\n      \"order\": 1,\n      \"cumulative\": 0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Cria o artigo DN-TAXA (tipo 2 = Serviço, IVA 23%). Só é preciso uma vez: a referência é única."
+							},
+							"response": []
+						},
+						{
+							"name": "Procurar artigo DN-TAXA",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Artigo existe\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"pm.collectionVariables.set(\"moloni_product_taxa_id\", j[0].product_id);",
+											"console.log(\"moloni_product_taxa_id = \" + j[0].product_id + \" | IVA: \" + JSON.stringify(j[0].taxes));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"reference\": \"DN-TAXA\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/getByReference/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"getByReference",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Se o artigo DN-TAXA já existe, este pedido guarda o id em moloni_product_taxa_id."
+							},
+							"response": []
+						},
+						{
+							"name": "Criar artigo DN-MIN",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_product_min_id\", j.product_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"category_id\": {{moloni_category_id}},\n  \"type\": 2,\n  \"name\": \"Minutos de viagem DriveNow\",\n  \"reference\": \"DN-MIN\",\n  \"price\": 0.1463,\n  \"unit_id\": {{moloni_unit_id}},\n  \"has_stock\": 0,\n  \"stock\": 0,\n  \"taxes\": [\n    {\n      \"tax_id\": {{moloni_tax_id}},\n      \"value\": 23,\n      \"order\": 1,\n      \"cumulative\": 0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Cria o artigo DN-MIN (tipo 2 = Serviço, IVA 23%). Só é preciso uma vez: a referência é única."
+							},
+							"response": []
+						},
+						{
+							"name": "Procurar artigo DN-MIN",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Artigo existe\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"pm.collectionVariables.set(\"moloni_product_min_id\", j[0].product_id);",
+											"console.log(\"moloni_product_min_id = \" + j[0].product_id + \" | IVA: \" + JSON.stringify(j[0].taxes));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"reference\": \"DN-MIN\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/getByReference/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"getByReference",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Se o artigo DN-MIN já existe, este pedido guarda o id em moloni_product_min_id."
+							},
+							"response": []
+						},
+						{
+							"name": "Criar artigo DN-KM",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_product_km_id\", j.product_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"category_id\": {{moloni_category_id}},\n  \"type\": 2,\n  \"name\": \"Quilómetros de viagem DriveNow\",\n  \"reference\": \"DN-KM\",\n  \"price\": 0.122,\n  \"unit_id\": {{moloni_unit_id}},\n  \"has_stock\": 0,\n  \"stock\": 0,\n  \"taxes\": [\n    {\n      \"tax_id\": {{moloni_tax_id}},\n      \"value\": 23,\n      \"order\": 1,\n      \"cumulative\": 0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Cria o artigo DN-KM (tipo 2 = Serviço, IVA 23%). Só é preciso uma vez: a referência é única."
+							},
+							"response": []
+						},
+						{
+							"name": "Procurar artigo DN-KM",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Artigo existe\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"pm.collectionVariables.set(\"moloni_product_km_id\", j[0].product_id);",
+											"console.log(\"moloni_product_km_id = \" + j[0].product_id + \" | IVA: \" + JSON.stringify(j[0].taxes));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"reference\": \"DN-KM\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/getByReference/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"getByReference",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Se o artigo DN-KM já existe, este pedido guarda o id em moloni_product_km_id."
+							},
+							"response": []
+						},
+						{
+							"name": "Criar artigo DN-DANO",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_product_dano_id\", j.product_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"category_id\": {{moloni_category_id}},\n  \"type\": 2,\n  \"name\": \"Penalização por dano DriveNow\",\n  \"reference\": \"DN-DANO\",\n  \"price\": 0,\n  \"unit_id\": {{moloni_unit_id}},\n  \"has_stock\": 0,\n  \"stock\": 0,\n  \"taxes\": [\n    {\n      \"tax_id\": {{moloni_tax_id}},\n      \"value\": 23,\n      \"order\": 1,\n      \"cumulative\": 0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Cria o artigo DN-DANO (tipo 2 = Serviço, IVA 23%). Só é preciso uma vez: a referência é única."
+							},
+							"response": []
+						},
+						{
+							"name": "Procurar artigo DN-DANO",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Artigo existe\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"pm.collectionVariables.set(\"moloni_product_dano_id\", j[0].product_id);",
+											"console.log(\"moloni_product_dano_id = \" + j[0].product_id + \" | IVA: \" + JSON.stringify(j[0].taxes));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"reference\": \"DN-DANO\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/products/getByReference/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"products",
+										"getByReference",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Se o artigo DN-DANO já existe, este pedido guarda o id em moloni_product_dano_id."
+							},
+							"response": []
+						}
+					],
+					"description": "Os quatro artigos que o backend usa nas faturas (ver src/backend/README.md, secção Faturação).\nNa primeira vez usa \"Criar artigo\"; depois, \"Procurar artigo\" chega para guardar os ids.\nOs preços aqui são só valores por omissão: cada fatura leva o preço da viagem."
+				},
+				{
+					"name": "2.4 Clientes",
+					"item": [
+						{
+							"name": "1. Procurar cliente por NIF (customers/getByVat)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"if (Array.isArray(j) && j.length) {",
+											"    pm.collectionVariables.set(\"moloni_customer_id\", j[0].customer_id);",
+											"    pm.collectionVariables.set(\"moloni_customer_number\", j[0].number);",
+											"    console.log(\"Encontrado: moloni_customer_id = \" + j[0].customer_id + \" | \" + j[0].name + \" | NIF \" + j[0].vat);",
+											"} else {",
+											"    console.log(\"Cliente não existe: corre '2. Próximo número' e '3. Criar cliente'.\");",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"vat\": \"{{cliente_nif}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getByVat/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getByVat",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Se o cliente já existe, guarda o id em moloni_customer_id."
+							},
+							"response": []
+						},
+						{
+							"name": "2. Próximo número de cliente (customers/getNextNumber)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"pm.collectionVariables.set(\"moloni_customer_number\", j.number);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getNextNumber/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getNextNumber",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "O número é obrigatório ao criar o cliente."
+							},
+							"response": []
+						},
+						{
+							"name": "3. Criar cliente (customers/insert)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"pm.collectionVariables.set(\"moloni_customer_id\", j.customer_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"vat\": \"{{cliente_nif}}\",\n  \"number\": \"{{moloni_customer_number}}\",\n  \"name\": \"Cliente Teste DriveNow\",\n  \"language_id\": 1,\n  \"address\": \"Desconhecida\",\n  \"city\": \"Guimarães\",\n  \"country_id\": 1,\n  \"email\": \"cliente.teste@exemplo.pt\",\n  \"phone\": \"912345678\",\n  \"maturity_date_id\": {{moloni_maturity_date_id}},\n  \"payment_method_id\": {{moloni_payment_method_id}},\n  \"salesman_id\": 0,\n  \"payment_day\": 0,\n  \"discount\": 0,\n  \"credit_limit\": 0,\n  \"delivery_method_id\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Mesmos campos que o backend envia (FaturacaoService). O NIF vem da variável cliente_nif."
+							},
+							"response": []
+						},
+						{
+							"name": "4. Procurar cliente por nome (customers/getBySearch)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Encontrou o cliente\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"if (Array.isArray(j) && j.length) {",
+											"    pm.collectionVariables.set(\"moloni_customer_id\", j[0].customer_id);",
+											"    pm.collectionVariables.set(\"moloni_customer_number\", j[0].number);",
+											"    console.log(\"Encontrado: moloni_customer_id = \" + j[0].customer_id + \" | \" + j[0].name + \" | NIF \" + j[0].vat);",
+											"} else {",
+											"    console.log(\"Nenhum cliente encontrado.\");",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"search\": \"Cliente Teste DriveNow\",\n  \"qty\": 10,\n  \"offset\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getBySearch/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getBySearch",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Consulta com filtro: procura os clientes cujo nome, NIF ou número contém o texto de \"search\"."
+							},
+							"response": []
+						},
+						{
+							"name": "5. Atualizar cliente (customers/update)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"console.log(\"Cliente \" + pm.collectionVariables.get(\"moloni_customer_id\") + \" atualizado (email, telefone e cidade).\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"customer_id\": {{moloni_customer_id}},\n  \"vat\": \"{{cliente_nif}}\",\n  \"number\": \"{{moloni_customer_number}}\",\n  \"name\": \"Cliente Teste DriveNow\",\n  \"language_id\": 1,\n  \"address\": \"Desconhecida\",\n  \"city\": \"Braga\",\n  \"country_id\": 1,\n  \"email\": \"cliente.atualizado@exemplo.pt\",\n  \"phone\": \"913000000\",\n  \"maturity_date_id\": {{moloni_maturity_date_id}},\n  \"payment_method_id\": {{moloni_payment_method_id}},\n  \"salesman_id\": 0,\n  \"payment_day\": 0,\n  \"discount\": 0,\n  \"credit_limit\": 0,\n  \"delivery_method_id\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/update/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"update",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Atualização: muda o email, o telefone e a cidade do cliente guardado em moloni_customer_id.\nO Moloni pede no update os mesmos campos obrigatórios que no insert."
+							},
+							"response": []
+						},
+						{
+							"name": "6. Ver cliente (customers/getOne)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Cliente existe\", () => pm.expect(j.customer_id, JSON.stringify(j)).to.exist);",
+											"console.log(j.name + \" | NIF \" + j.vat + \" | email \" + j.email + \" | telefone \" + j.phone + \" | \" + j.city);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"customer_id\": {{moloni_customer_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getOne/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getOne",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Consulta de um cliente pelo id: mostra que a atualização ficou gravada."
+							},
+							"response": []
+						},
+						{
+							"name": "7. Apagar cliente (customers/delete)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"console.log(\"Cliente \" + pm.collectionVariables.get(\"moloni_customer_id\") + \" apagado.\");",
+											"pm.collectionVariables.set(\"moloni_customer_id\", \"\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"customer_id\": {{moloni_customer_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/delete/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"delete",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Remoção. Só funciona se o cliente não tiver documentos (faturas): um cliente com faturas não pode ser apagado."
+							},
+							"response": []
+						},
+						{
+							"name": "8. Confirmar que foi apagado (customers/getByVat)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Já não existe cliente com este NIF\", () => pm.expect(j).to.be.an(\"array\").that.is.empty);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"vat\": \"{{cliente_nif}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getByVat/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getByVat",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "A mesma consulta do pedido 1: depois de apagar, a lista vem vazia."
+							},
+							"response": []
+						},
+						{
+							"name": "9. Listar todos os clientes (customers/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"if (Array.isArray(j)) {",
+											"    console.log(j.length + \" clientes\");",
+											"    j.forEach(c => console.log(c.customer_id + \" | \" + c.name + \" | NIF \" + c.vat));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"qty\": 20,\n  \"offset\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/customers/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"customers",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lista os clientes da empresa, incluindo os que a app criou quando alguém fez conta."
+							},
+							"response": []
+						}
+					],
+					"description": "As quatro operações no Moloni (consultar, inserir, atualizar, remover). Correr pela ordem 1 → 8,\ndepois do login (2.1) e da configuração (2.2). No fim o cliente de teste fica apagado,\npor isso a demonstração pode repetir-se com o mesmo NIF (variável cliente_nif)."
+				},
+				{
+					"name": "2.5 Fatura-recibo",
+					"item": [
+						{
+							"name": "Criar fatura-recibo em rascunho (invoiceReceipts/insert)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.collectionVariables.set(\"hoje\", new Date().toISOString().slice(0, 10));"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"",
+											"if (JSON.stringify(j).includes(\"wsat\")) {",
+											"    console.log(\"Bloqueado pela AT: a série \" + pm.collectionVariables.get(\"moloni_document_set_id\")",
+											"        + \" não está comunicada à AT (document_set_wsat_id).\");",
+											"}",
+											"pm.collectionVariables.set(\"moloni_document_id\", j.document_id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"date\": \"{{hoje}}\",\n  \"expiration_date\": \"{{hoje}}\",\n  \"document_set_id\": {{moloni_document_set_id}},\n  \"customer_id\": {{moloni_customer_id}},\n  \"our_reference\": \"DriveNow teste Postman\",\n  \"products\": [\n    {\n      \"product_id\": {{moloni_product_taxa_id}},\n      \"name\": \"Taxa de entrada - teste\",\n      \"qty\": 1,\n      \"price\": 8.1301,\n      \"taxes\": [\n        {\n          \"tax_id\": {{moloni_tax_id}}\n        }\n      ]\n    },\n    {\n      \"product_id\": {{moloni_product_min_id}},\n      \"name\": \"Viagem teste (30 min)\",\n      \"qty\": 30,\n      \"price\": 0.1463,\n      \"taxes\": [\n        {\n          \"tax_id\": {{moloni_tax_id}}\n        }\n      ]\n    }\n  ],\n  \"status\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/invoiceReceipts/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"invoiceReceipts",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Exemplo do Renault Zoe: 10 € de taxa de entrada + 30 min × 0,18 € = 15,40 € com IVA\n(os preços vão sem IVA: 8,1301 € e 0,1463 €/min). status 0 = rascunho, sem valor fiscal.\nÉ este o pedido que está bloqueado: se a série não estiver comunicada à AT, o Moloni recusa-o."
+							},
+							"response": []
+						},
+						{
+							"name": "Ver fatura-recibo (invoiceReceipts/getOne)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"console.log(\"Fatura \" + j.document_id + \" | total \" + j.net_value + \" | estado \" + j.status);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"document_id\": {{moloni_document_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/invoiceReceipts/getOne/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"invoiceReceipts",
+										"getOne",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lê a fatura criada no pedido anterior."
+							},
+							"response": []
+						},
+						{
+							"name": "Link do PDF (documents/getPDFLink)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"console.log(\"PDF: \" + j.url);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"document_id\": {{moloni_document_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/documents/getPDFLink/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"documents",
+										"getPDFLink",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Só funciona com documentos finalizados (status 1); um rascunho não tem PDF."
+							},
+							"response": []
+						},
+						{
+							"name": "Listar faturas-recibo, rascunhos incluídos (invoiceReceipts/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"if (Array.isArray(j)) {",
+											"    console.log(j.length + \" faturas-recibo\");",
+											"    j.forEach(f => console.log(f.document_id + \" | \" + (f.status == 1 ? \"finalizada\" : \"rascunho\") + \" | \" + f.net_value + \" € | \" + (f.our_reference || \"\")));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"qty\": 20,\n  \"offset\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/invoiceReceipts/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"invoiceReceipts",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lista as faturas-recibo da empresa, incluindo os rascunhos (status 0) que a app cria no fim de cada viagem."
+							},
+							"response": []
+						}
+					],
+					"description": "Precisa das pastas 2.2, 2.3 e 2.4 corridas antes."
+				}
+			],
+			"description": "API do Moloni (https://api.moloni.pt/v1). Cada pedido é um POST com o access_token no endereço e os\nparâmetros em JSON (json=true), tal como o MoloniClient do backend.\nOrdem: 2.1 Login → 2.2 Configuração → 2.3 Artigos → 2.4 Clientes → 2.5 Fatura-recibo.",
+			"auth": {
+				"type": "noauth"
+			}
+		},
+		{
+			"name": "3. Odoo (frota)",
+			"item": [
+				{
+					"name": "Viaturas (fleet.vehicle)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"Lista de registos\", () => pm.expect(j).to.be.an(\"array\"));",
+									"console.log(j.length + \" registo(s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Odoo-Database",
+								"value": "{{odoo_db}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"domain\": [],\n  \"fields\": [\n    \"license_plate\",\n    \"model_id\",\n    \"model_year\",\n    \"seats\",\n    \"odometer\",\n    \"state_id\",\n    \"entry_fee\",\n    \"price_per_minute\"\n  ],\n  \"order\": \"license_plate\",\n  \"limit\": 10,\n  \"context\": {\n    \"lang\": \"pt_PT\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{odoo_url}}/json/2/fleet.vehicle/search_read",
+							"host": [
+								"{{odoo_url}}"
+							],
+							"path": [
+								"json",
+								"2",
+								"fleet.vehicle",
+								"search_read"
+							]
+						},
+						"description": "Os mesmos campos que o backend lê para o mapa (FrotaService)."
+					},
+					"response": []
+				},
+				{
+					"name": "Tarifário por modelo (fleet.vehicle.model)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"Lista de registos\", () => pm.expect(j).to.be.an(\"array\"));",
+									"console.log(j.length + \" registo(s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Odoo-Database",
+								"value": "{{odoo_db}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"domain\": [\n    [\n      \"price_per_minute\",\n      \">\",\n      0\n    ]\n  ],\n  \"fields\": [\n    \"name\",\n    \"brand_id\",\n    \"entry_fee\",\n    \"price_per_minute\"\n  ],\n  \"order\": \"name\",\n  \"context\": {\n    \"lang\": \"pt_PT\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{odoo_url}}/json/2/fleet.vehicle.model/search_read",
+							"host": [
+								"{{odoo_url}}"
+							],
+							"path": [
+								"json",
+								"2",
+								"fleet.vehicle.model",
+								"search_read"
+							]
+						},
+						"description": "Taxa de entrada e preço por minuto de cada modelo (módulo drivenow_danos)."
+					},
+					"response": []
+				},
+				{
+					"name": "Tabela de danos (fleet.service.type)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"Lista de registos\", () => pm.expect(j).to.be.an(\"array\"));",
+									"console.log(j.length + \" registo(s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Odoo-Database",
+								"value": "{{odoo_db}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"domain\": [\n    [\n      \"is_damage\",\n      \"=\",\n      true\n    ]\n  ],\n  \"fields\": [\n    \"name\",\n    \"damage_cost\",\n    \"damage_severity\",\n    \"blocks_vehicle\"\n  ],\n  \"order\": \"name\",\n  \"context\": {\n    \"lang\": \"pt_PT\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{odoo_url}}/json/2/fleet.service.type/search_read",
+							"host": [
+								"{{odoo_url}}"
+							],
+							"path": [
+								"json",
+								"2",
+								"fleet.service.type",
+								"search_read"
+							]
+						},
+						"description": "Tipos de dano, custo, gravidade e se imobilizam o carro."
+					},
+					"response": []
+				},
+				{
+					"name": "Danos registados (fleet.vehicle.log.services)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"Lista de registos\", () => pm.expect(j).to.be.an(\"array\"));",
+									"console.log(j.length + \" registo(s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Odoo-Database",
+								"value": "{{odoo_db}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"domain\": [\n    [\n      \"service_type_id.is_damage\",\n      \"=\",\n      true\n    ]\n  ],\n  \"fields\": [\n    \"vehicle_id\",\n    \"service_type_id\",\n    \"state\",\n    \"date\",\n    \"description\"\n  ],\n  \"order\": \"date desc\",\n  \"limit\": 10,\n  \"context\": {\n    \"lang\": \"pt_PT\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{odoo_url}}/json/2/fleet.vehicle.log.services/search_read",
+							"host": [
+								"{{odoo_url}}"
+							],
+							"path": [
+								"json",
+								"2",
+								"fleet.vehicle.log.services",
+								"search_read"
+							]
+						},
+						"description": "Últimos danos registados nas viaturas (criados pelo backend nos relatos)."
+					},
+					"response": []
+				}
+			],
+			"description": "API JSON-2 do Odoo 19 (POST /json/2/{modelo}/{método}). A chave de API vai no cabeçalho Authorization\ne a base de dados no cabeçalho X-Odoo-Database. O Odoo tem de estar a correr no PC.",
+			"auth": {
+				"type": "bearer",
+				"bearer": [
+					{
+						"key": "token",
+						"value": "{{odoo_api_key}}",
+						"type": "string"
+					}
+				]
+			}
+		},
+		{
+			"name": "4. Backend DriveNow",
+			"item": [
+				{
+					"name": "4.1 Conta",
+					"item": [
+						{
+							"name": "Criar conta (cartão que aprova)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.collectionVariables.set(\"email_teste\", \"ana\" + Date.now() + \"@exemplo.pt\");"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"const j = pm.response.json();",
+											"pm.collectionVariables.set(\"token\", j.token);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"nome\": \"Ana Teste\",\n  \"email\": \"{{email_teste}}\",\n  \"nif\": \"291000010\",\n  \"telefone\": \"912345678\",\n  \"password\": \"{{password_teste}}\",\n  \"aceitaTermos\": true,\n  \"pagamento\": {\n    \"tipo\": \"CARTAO\",\n    \"titular\": \"ANA TESTE\",\n    \"numero\": \"4242 4242 4242 4242\",\n    \"validade\": \"12/29\",\n    \"cvv\": \"123\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/auth/registar",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"auth",
+										"registar"
+									]
+								},
+								"description": "Cria uma conta nova com um email único e guarda o token de login."
+							},
+							"response": []
+						},
+						{
+							"name": "Login",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Token recebido\", () => pm.expect(j.token).to.be.a(\"string\"));",
+											"pm.collectionVariables.set(\"token\", j.token);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"{{password_teste}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/auth/login",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"auth",
+										"login"
+									]
+								},
+								"description": "Login com a conta criada no pedido anterior; guarda o token."
+							},
+							"response": []
+						},
+						{
+							"name": "Perfil (GET /api/me)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/me",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"me"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "4.2 Mapa e danos",
+					"item": [
+						{
+							"name": "Viaturas livres perto de mim",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Há viaturas livres\", () => pm.expect(j).to.be.an(\"array\").that.is.not.empty);",
+											"pm.collectionVariables.set(\"viatura_id\", j[0].id);",
+											"console.log(\"Viatura \" + j[0].id + \" \" + j[0].matricula + \" a \" + j[0].distanciaKm + \" km\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/viaturas?lat=41.4417&lng=-8.2955&disponiveis=true",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"viaturas"
+									],
+									"query": [
+										{
+											"key": "lat",
+											"value": "41.4417"
+										},
+										{
+											"key": "lng",
+											"value": "-8.2955"
+										},
+										{
+											"key": "disponiveis",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Ordenadas por distância. Guarda a mais próxima em viatura_id."
+							},
+							"response": []
+						},
+						{
+							"name": "Tabela de danos",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"if (j.length) { pm.collectionVariables.set(\"tipo_dano_id\", j[0].id); }"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/danos/tipos",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"danos",
+										"tipos"
+									]
+								},
+								"description": "Tipos de dano vindos do Odoo. Guarda o primeiro em tipo_dano_id."
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "4.3 Reserva e viagem",
+					"item": [
+						{
+							"name": "Reservar",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"const j = pm.response.json();",
+											"pm.collectionVariables.set(\"reserva_id\", j.id);",
+											"pm.test(\"Estado RESERVADA\", () => pm.expect(j.estado).to.eql(\"RESERVADA\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"viaturaId\": {{viatura_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas"
+									]
+								},
+								"description": "Reserva a viatura guardada em viatura_id."
+							},
+							"response": []
+						},
+						{
+							"name": "Reserva ativa",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200 ou 204\", () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/ativa",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"ativa"
+									]
+								},
+								"description": "Tempo e valor até ao momento (ecrã \"Em viagem\"). 204 se não houver reserva ativa."
+							},
+							"response": []
+						},
+						{
+							"name": "Relato de início (sem danos)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"tipo\": \"INICIO\",\n  \"observacoes\": \"Carro sem danos\",\n  \"danos\": []\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/relatos",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"relatos"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Relato de fim (sem danos)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"tipo\": \"FIM\",\n  \"observacoes\": \"Viagem terminada\",\n  \"danos\": [],\n  \"latitude\": 41.4425,\n  \"longitude\": -8.2918\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/relatos",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"relatos"
+									]
+								},
+								"description": "Termina a viagem: calcula o preço, cobra o meio de pagamento e tenta emitir a fatura no Moloni."
+							},
+							"response": []
+						},
+						{
+							"name": "Ver a reserva",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Estado CONCLUIDA\", () => pm.expect(j.estado).to.eql(\"CONCLUIDA\"));",
+											"console.log(\"Total \" + j.total + \" € | pagamento \" + j.estadoPagamento + \" | fatura \" + j.estadoFatura",
+											"    + (j.faturaErro ? \" (\" + j.faturaErro + \")\" : \"\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}"
+									]
+								},
+								"description": "Mostra o total, o estado do pagamento e o estado da fatura."
+							},
+							"response": []
+						},
+						{
+							"name": "Histórico de reservas",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas"
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"description": "Correr pela ordem. Precisa da pasta 4.2 (viatura_id)."
+				},
+				{
+					"name": "4.4 Pagamentos e faturas",
+					"item": [
+						{
+							"name": "Cobranças",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/me/cobrancas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"cobrancas"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Emitir de novo a fatura no Moloni",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"console.log(\"Fatura: \" + j.estadoFatura + (j.faturaErro ? \" (\" + j.faturaErro + \")\" : \"\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/faturar",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"faturar"
+									]
+								},
+								"description": "Repete a fatura-recibo da reserva. Enquanto a série não estiver comunicada à AT, devolve estadoFatura ERRO."
+							},
+							"response": []
+						},
+						{
+							"name": "Alterar meio de pagamento",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"tipo\": \"CARTAO\",\n  \"titular\": \"ANA TESTE\",\n  \"numero\": \"4242 4242 4242 4242\",\n  \"validade\": \"12/29\",\n  \"cvv\": \"123\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/me/pagamento",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"pagamento"
+									]
+								},
+								"description": "Muda o cartão; se houver dívidas, são cobradas de novo automaticamente."
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "4.5 Extras",
+					"item": [
+						{
+							"name": "Reservar e cancelar: 1. Reservar",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"pm.collectionVariables.set(\"reserva_id\", pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"viaturaId\": {{viatura_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Reservar e cancelar: 2. Cancelar",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"pm.test(\"Estado CANCELADA\", () => pm.expect(pm.response.json().estado).to.eql(\"CANCELADA\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/cancelar",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"cancelar"
+									]
+								},
+								"description": "Paga a taxa de entrada e os minutos até cancelar."
+							},
+							"response": []
+						},
+						{
+							"name": "Viagem com dano: 1. Reservar",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"pm.collectionVariables.set(\"reserva_id\", pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"viaturaId\": {{viatura_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Viagem com dano: 2. Relato de início",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"tipo\": \"INICIO\",\n  \"danos\": []\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/relatos",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"relatos"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Viagem com dano: 3. Relato de fim com dano",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"console.log(\"Penalizações: \" + pm.response.json().totalPenalizacoes + \" €\");"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"tipo\": \"FIM\",\n  \"observacoes\": \"Risco na porta\",\n  \"danos\": [\n    {\n      \"tipoDanoId\": {{tipo_dano_id}},\n      \"descricao\": \"Risco na porta do condutor\"\n    }\n  ],\n  \"latitude\": 41.4417,\n  \"longitude\": -8.2955\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{backend_url}}/api/reservas/{{reserva_id}}/relatos",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas",
+										"{{reserva_id}}",
+										"relatos"
+									]
+								},
+								"description": "O dano reportado no fim é cobrado ao próprio cliente, até à franquia de 1000 €."
+							},
+							"response": []
+						},
+						{
+							"name": "Sem token a API recusa (401)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{backend_url}}/api/reservas",
+									"host": [
+										"{{backend_url}}"
+									],
+									"path": [
+										"api",
+										"reservas"
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"description": "Cenários avulsos. Cada um corre pela ordem indicada no nome."
+				}
+			],
+			"description": "API REST do backend (Spring Boot, http://localhost:8080). Tem de estar a correr com o Odoo\n(ver cmd.md). Os pedidos usam o token guardado no login (Bearer).\nPara correr tudo de uma vez: botão direito na pasta → Run folder.",
+			"auth": {
+				"type": "bearer",
+				"bearer": [
+					{
+						"key": "token",
+						"value": "{{token}}",
+						"type": "string"
+					}
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "email_teste",
+			"value": ""
+		},
+		{
+			"key": "password_teste",
+			"value": "segredo123"
+		},
+		{
+			"key": "viatura_id",
+			"value": ""
+		},
+		{
+			"key": "tipo_dano_id",
+			"value": ""
+		},
+		{
+			"key": "reserva_id",
+			"value": ""
+		},
+		{
+			"key": "sap_csrf_token",
+			"value": ""
+		},
+		{
+			"key": "sap_bp_draft_uri",
+			"value": ""
+		},
+		{
+			"key": "moloni_access_token",
+			"value": ""
+		},
+		{
+			"key": "moloni_refresh_token",
+			"value": ""
+		},
+		{
+			"key": "moloni_document_set_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_tax_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_category_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_unit_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_maturity_date_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_payment_method_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_product_taxa_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_product_min_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_product_dano_id",
+			"value": ""
+		},
+		{
+			"key": "cliente_nif",
+			"value": "291000010"
+		},
+		{
+			"key": "moloni_customer_number",
+			"value": ""
+		},
+		{
+			"key": "moloni_customer_id",
+			"value": ""
+		},
+		{
+			"key": "moloni_document_id",
+			"value": ""
+		},
+		{
+			"key": "hoje",
+			"value": ""
+		},
+		{
+			"key": "moloni_product_km_id",
+			"value": ""
+		},
+		{
+			"key": "sap_bp_draft_uuid",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "sap_bp_role_uri",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

@@ -12,6 +12,7 @@ import type {
   Viatura,
 } from './types';
 import { textosParaTeclado } from '../lib/format';
+import { abrirRascunhoFatura, type ClienteFatura } from '../lib/faturaRascunho';
 
 /** true no modo demonstração (`npm run demo` ou `npm run build:ficheiro`): API simulada no browser, sem backend. */
 export const MODO_DEMO = import.meta.env.MODE === 'demo' || import.meta.env.MODE === 'ficheiro';
@@ -163,12 +164,20 @@ export const api = {
   trajeto: (reservaId: number) => pedido<Trajeto | null>('GET', `/reservas/${reservaId}/trajeto`),
 };
 
-/** Abre a fatura (PDF do Moloni). No modo demonstração gera um recibo de exemplo. */
-export async function abrirFatura(r: Reserva, modelo: string, email?: string) {
+/**
+ * Abre a fatura: o PDF do Moloni se a fatura foi finalizada; se ficou em rascunho no Moloni
+ * (empresa sem série comunicada à AT), uma página do rascunho, sem validade fiscal, que se guarda em PDF.
+ * No modo demonstração gera um recibo de exemplo.
+ */
+export async function abrirFatura(r: Reserva, modelo: string, cliente?: ClienteFatura | null) {
   if (MODO_DEMO) {
     const { abrirFaturaDemo } = await import('../demo/mockApi');
-    abrirFaturaDemo(r, modelo, email);
+    abrirFaturaDemo(r, modelo, cliente?.email);
     return;
   }
-  if (r.faturaPdfUrl) window.open(r.faturaPdfUrl, '_blank', 'noopener');
+  if (r.faturaPdfUrl) {
+    window.open(r.faturaPdfUrl, '_blank', 'noopener');
+  } else if (r.estadoFatura === 'RASCUNHO') {
+    abrirRascunhoFatura(r, modelo, cliente);
+  }
 }

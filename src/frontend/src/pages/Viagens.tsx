@@ -55,7 +55,8 @@ export default function Viagens() {
   const visiveis = periodo === '30' ? terminadas.filter((r) => Date.now() - Date.parse(r.criadaEm) <= TRINTA_DIAS) : terminadas;
   const minutosTotal = visiveis.reduce((s, r) => s + (r.minutos ?? r.minutosDecorridos ?? 0), 0);
   const gastoTotal = visiveis.reduce((s, r) => s + totalDe(r), 0);
-  const pendentes = visiveis.some((r) => r.estadoFatura !== 'EMITIDA');
+  // Os rascunhos já estão no Moloni: não ficam à espera de nada
+  const pendentes = visiveis.some((r) => r.estadoFatura !== 'EMITIDA' && r.estadoFatura !== 'RASCUNHO');
 
   // Enquanto houver faturas por emitir, a lista atualiza-se
   useIntervalo(() => void carregar(), 10000, pendentes);
@@ -160,8 +161,12 @@ export default function Viagens() {
                     </td>
                     <td className="dir" onClick={(e) => e.stopPropagation()}>
                       {r.faturaPdfUrl && (r.estadoFatura === 'EMITIDA' || r.estadoFatura === 'RASCUNHO') ? (
-                        <button className="link-btn" onClick={() => abrirFatura(r, modelo, utilizador?.email)}>
+                        <button className="link-btn" onClick={() => abrirFatura(r, modelo, utilizador)}>
                           Descarregar PDF
+                        </button>
+                      ) : r.estadoFatura === 'RASCUNHO' ? (
+                        <button className="link-btn" onClick={() => abrirFatura(r, modelo, utilizador)}>
+                          Ver rascunho
                         </button>
                       ) : r.estadoFatura === 'EMITIDA' ? (
                         <span className="muted">Enviada por email</span>
