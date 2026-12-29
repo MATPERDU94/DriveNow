@@ -218,6 +218,9 @@ Linhas do documento:
 - Os quatro artigos têm de ser criados uma vez no Moloni (**Tabelas → Artigos**), do tipo **Serviço** e com **IVA 23%**.
 - Os preços do tarifário **incluem IVA**; no Moloni as linhas levam o preço sem IVA.
 - O cliente é criado no Moloni com o NIF do utilizador (ou como "Consumidor final", NIF 999999990, se não tiver NIF).
+- Quando o utilizador muda o perfil (`PUT /api/me`), o backend atualiza no Moloni o nome, o email e o telefone do cliente
+  (`customers/update`, em segundo plano). Se o NIF mudar, passa a usar o cliente desse NIF (ou cria-o). O cliente
+  "Consumidor final" é partilhado e nunca é alterado.
 - `MOLONI_FECHAR_DOCUMENTOS=false` (por omissão): o documento fica em **rascunho**, sem PDF (a app mostra "Ver rascunho"). Com `true`, é finalizado e o `faturaPdfUrl` da reserva traz o link do PDF. O campo `faturaTipo` da reserva diz que documento foi criado (`FR` ou `DI`).
 - Se o Moloni falhar, a viagem termina na mesma; a reserva fica com `estadoFatura: ERRO` e o motivo em `faturaErro`. Para tentar de novo: `curl -X POST localhost:8080/api/reservas/{id}/faturar`.
 

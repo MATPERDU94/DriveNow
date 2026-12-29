@@ -1,10 +1,13 @@
 package pt.drivenow.utilizadores;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,6 +19,7 @@ import pt.drivenow.auth.Autenticacao;
 import pt.drivenow.common.NaoEncontradoException;
 import pt.drivenow.common.Nif;
 import pt.drivenow.common.RegraNegocioException;
+import pt.drivenow.faturacao.FaturacaoService;
 import pt.drivenow.pagamentos.Cobranca;
 import pt.drivenow.pagamentos.CobrancaDto;
 import pt.drivenow.pagamentos.MeioPagamentoDto;
@@ -37,12 +41,14 @@ public class UtilizadorController {
     private final UtilizadorRepository utilizadores;
     private final PagamentoService pagamentos;
     private final PosPagamento posPagamento;
+    private final FaturacaoService faturacao;
 
     public UtilizadorController(UtilizadorRepository utilizadores, PagamentoService pagamentos,
-            PosPagamento posPagamento) {
+            PosPagamento posPagamento, FaturacaoService faturacao) {
         this.utilizadores = utilizadores;
         this.pagamentos = pagamentos;
         this.posPagamento = posPagamento;
+        this.faturacao = faturacao;
     }
 
     @GetMapping
@@ -72,7 +78,16 @@ public class UtilizadorController {
             throw new RegraNegocioException("Telemóvel inválido");
         }
         u.atualizarDados(p.nome().trim(), email, p.nif(), tel);
-        return dto(utilizadores.save(u));
+        UtilizadorDto dto = dto(utilizadores.save(u));
+        // Diagrama 1: o cliente no Moloni passa a ter os dados novos (em segundo plano, depois de gravar).
+        long id = u.getId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                CompletableFuture.runAsync(() -> faturacao.atualizarClienteSemFalhar(id));
+            }
+        });
+        return dto;
     }
 
     /** Alterar o meio de pagamento; as dívidas pendentes são cobradas de novo de imediato. */

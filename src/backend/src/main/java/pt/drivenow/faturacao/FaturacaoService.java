@@ -101,6 +101,54 @@ public class FaturacaoService {
     }
 
     /** Diagrama 1: ao criar conta, cria também o cliente no Moloni. Se falhar, é criado na primeira fatura. */
+    /**
+     * Diagrama 1 (perfil): depois de o utilizador mudar os dados no perfil, atualiza no Moloni o nome, o email e o
+     * telefone do cliente. Se o NIF mudou, a ligação ao cliente antigo já foi limpa e é usado (ou criado) o cliente
+     * do NIF novo. O cliente "Consumidor final" é partilhado e nunca é alterado. Não falha: um erro fica só no log.
+     */
+    public void atualizarClienteSemFalhar(long utilizadorId) {
+        try {
+            Utilizador u = utilizadores.findById(utilizadorId).orElse(null);
+            if (u == null) {
+                return;
+            }
+            synchronized (this) {
+                carregarConfiguracao();
+                long id = garantirCliente(u);
+                JsonNode atual = moloni.call("customers/getOne", params("company_id", empresaId, "customer_id", id));
+                String nif = atual.path("vat").asText("");
+                if (nif.isBlank() || NIF_CONSUMIDOR_FINAL.equals(nif)) {
+                    log.info("Utilizador {} faturado como consumidor final: cliente do Moloni não alterado", utilizadorId);
+                    return;
+                }
+                String codigoPostal = atual.path("zip_code").asText("");
+                moloni.insert("customers/update", params(
+                        "company_id", empresaId,
+                        "customer_id", id,
+                        "vat", nif,
+                        "number", atual.path("number").asText("DN" + u.getId()),
+                        "name", u.getNome(),
+                        "language_id", atual.path("language_id").asLong(1),
+                        "address", atual.path("address").asText("Desconhecida"),
+                        "zip_code", codigoPostal.isBlank() ? null : codigoPostal,
+                        "city", atual.path("city").asText("Guimarães"),
+                        "country_id", atual.path("country_id").asLong(1),
+                        "email", u.getEmail(),
+                        "phone", u.getTelefone(),
+                        "maturity_date_id", atual.path("maturity_date_id").asLong(vencimentoId),
+                        "payment_method_id", atual.path("payment_method_id").asLong(metodoPagamentoId),
+                        "salesman_id", atual.path("salesman_id").asLong(0),
+                        "payment_day", atual.path("payment_day").asLong(0),
+                        "discount", atual.path("discount").asDouble(0),
+                        "credit_limit", atual.path("credit_limit").asDouble(0),
+                        "delivery_method_id", atual.path("delivery_method_id").asLong(0)));
+                log.info("Cliente {} atualizado no Moloni com os dados do perfil do utilizador {}", id, utilizadorId);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Cliente do utilizador {} não atualizado no Moloni: {}", utilizadorId, e.getMessage());
+        }
+    }
+
     public void registarClienteSemFalhar(long utilizadorId) {
         try {
             Utilizador u = utilizadores.findById(utilizadorId).orElse(null);
