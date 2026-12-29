@@ -9,7 +9,7 @@ Guia para pôr o Odoo do projeto DriveNow a funcionar numa máquina nova, com a 
 | `infra/odoo/docker-compose.yml` | Define os contentores do Odoo 19 e do PostgreSQL 16 |
 | `infra/odoo/addons/drivenow_danos/` | Módulo DriveNow: menu **Frota → Danos** (tabela de custos e registo de danos) |
 | `backup/*.zip` | Backup completo da base de dados (frota, danos, utilizadores, imagens) |
-| `CSV/` | `FROTA.csv` (base original) e ficheiros de importação para o Odoo |
+| `doc/CSV/` | `FROTA.csv` (base original) e ficheiros de importação para o Odoo |
 
 > O código (docker-compose e módulo) vem pelo Git. Os **dados** (viaturas, danos registados, utilizadores) estão no backup `.zip`.
 
@@ -86,9 +86,9 @@ Usa esta opção se não tiveres o backup.
 
 | Ordem | Ficheiro | Onde importar |
 |---|---|---|
-| 1º | `CSV/1_marcas.csv` | Frota → Configuração → **Fabricantes** |
-| 2º | `CSV/2_modelos.csv` | Frota → Configuração → **Modelos** |
-| 3º | `CSV/3_veiculos.csv` | Frota → Frota → **Veículos** |
+| 1º | `doc/CSV/Odoo/1_Marcas.csv` | Frota → Configuração → **Fabricantes** |
+| 2º | `doc/CSV/Odoo/2_Modelos.csv` | Frota → Configuração → **Modelos** |
+| 3º | `doc/CSV/Odoo/3_Veiculos.csv` | Frota → Frota → **Veículos** |
 
 A ordem é obrigatória: cada veículo depende de um modelo, e cada modelo de um fabricante.
 
