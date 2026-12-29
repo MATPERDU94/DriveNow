@@ -109,8 +109,12 @@ public class Reserva {
     @Enumerated(EnumType.STRING)
     private EstadoFatura estadoFatura = EstadoFatura.PENDENTE;
 
-    /** Id da fatura-recibo no Moloni. */
+    /** Id do documento no Moloni (fatura-recibo ou documento interno). */
     private Long moloniDocumentoId;
+
+    /** Tipo do documento no Moloni: "FR" (fatura-recibo) ou "DI" (documento interno, sem valor fiscal). */
+    @Column(length = 2)
+    private String faturaTipo;
 
     @Column(length = 1000)
     private String faturaPdfUrl;
@@ -199,8 +203,9 @@ public class Reserva {
         this.pagamentoDescricao = meio;
     }
 
-    public void faturaCriada(long documentoId, boolean finalizada, String pdfUrl) {
+    public void faturaCriada(long documentoId, boolean finalizada, String pdfUrl, String tipo) {
         this.moloniDocumentoId = documentoId;
+        this.faturaTipo = tipo;
         this.estadoFatura = finalizada ? EstadoFatura.EMITIDA : EstadoFatura.RASCUNHO;
         this.faturaPdfUrl = pdfUrl;
         this.faturaErro = null;
@@ -251,4 +256,5 @@ public class Reserva {
     public Long getMoloniDocumentoId() { return moloniDocumentoId; }
     public String getFaturaPdfUrl() { return faturaPdfUrl; }
     public String getFaturaErro() { return faturaErro; }
+    public String getFaturaTipo() { return faturaTipo; }
 }

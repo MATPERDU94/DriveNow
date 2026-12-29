@@ -214,13 +214,16 @@ export default function Resumo() {
             <FileText size={30} />
             <div className="fatura__txt">
               <b>
-                Fatura-recibo{r.moloniDocumentoId ? ` nº ${r.moloniDocumentoId}` : ''}
+                {r.faturaTipo === 'DI' ? 'Documento interno' : 'Fatura-recibo'}
+                {r.moloniDocumentoId ? ` nº ${r.moloniDocumentoId}` : ''}
                 {r.estadoFatura === 'RASCUNHO' ? ' (rascunho)' : ''}
               </b>
               <span>
                 {r.estadoFatura === 'RASCUNHO'
-                  ? 'Criada no Moloni em rascunho, ainda sem validade fiscal. Pode ver o rascunho e guardá-lo em PDF.'
-                  : `Enviada para ${utilizador?.email ?? 'o seu email'}`}
+                  ? 'Criado no Moloni em rascunho, ainda sem validade fiscal. Pode ver o rascunho e guardá-lo em PDF.'
+                  : r.faturaTipo === 'DI'
+                    ? 'Documento interno do Moloni, com os dados da DriveNow e sem valor fiscal.'
+                    : `Enviada para ${utilizador?.email ?? 'o seu email'}`}
               </span>
             </div>
             {r.faturaPdfUrl ? (

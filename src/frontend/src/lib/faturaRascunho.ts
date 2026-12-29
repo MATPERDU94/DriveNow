@@ -31,7 +31,8 @@ export function htmlRascunhoFatura(r: Reserva, modelo: string, cliente?: Cliente
   const base = semIva(total);
   const iva = Math.round((total - base) * 100) / 100;
   const quando = r.fimViagem ?? r.criadaEm;
-  const titulo = `Rascunho de fatura-recibo${r.moloniDocumentoId ? ` (Moloni ${r.moloniDocumentoId})` : ''}`;
+  const nomeDoc = r.faturaTipo === 'DI' ? 'documento interno' : 'fatura-recibo';
+  const titulo = `Rascunho de ${nomeDoc}${r.moloniDocumentoId ? ` (Moloni ${r.moloniDocumentoId})` : ''}`;
 
   return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>${escapar(titulo)}</title>
 <style>
@@ -58,14 +59,17 @@ button{font:inherit;font-weight:700;padding:10px 18px;border-radius:10px;border:
 <div class="top">
   <div><h1>DriveNow</h1><div class="muted">Carros elétricos partilhados | Guimarães</div></div>
   <div class="doc">
-    <b>Fatura-recibo (rascunho)</b>
+    <b>${r.faturaTipo === 'DI' ? 'Documento interno' : 'Fatura-recibo'} (rascunho)</b>
     <div class="muted">${r.moloniDocumentoId ? `Rascunho no Moloni: documento ${escapar(r.moloniDocumentoId)}` : 'Rascunho no Moloni'}</div>
     <div class="muted">${escapar(data(quando))} | ${escapar(hora(quando))}</div>
     <div class="selo">SEM VALIDADE FISCAL</div>
   </div>
 </div>
-<p class="aviso">Este documento é um <b>rascunho</b> da fatura-recibo criada no Moloni para esta viagem. Ainda não tem número fiscal
-nem validade: a fatura definitiva só pode ser emitida depois de a série de documentos estar comunicada à AT.</p>
+<p class="aviso">Este documento é um <b>rascunho</b> do ${escapar(nomeDoc)} criado no Moloni para esta viagem. ${
+  r.faturaTipo === 'DI'
+    ? 'Um documento interno não tem valor fiscal.'
+    : 'Ainda não tem número fiscal nem validade: a fatura definitiva só pode ser emitida depois de a série de documentos estar comunicada à AT.'
+}</p>
 <p><b>${escapar(cliente?.nome ?? r.utilizadorNome)}</b><br>
 <span class="muted">NIF ${escapar(cliente?.nif ?? '-')}${cliente?.email ? ` | ${escapar(cliente.email)}` : ''}</span></p>
 <p class="muted">Reserva nº ${escapar(r.id)} | ${escapar(modelo)} | ${escapar(r.matricula)}</p>

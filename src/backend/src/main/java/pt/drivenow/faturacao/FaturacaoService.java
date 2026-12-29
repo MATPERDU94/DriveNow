@@ -35,9 +35,11 @@ import pt.drivenow.utilizadores.Utilizador;
 import pt.drivenow.utilizadores.UtilizadorRepository;
 
 /**
- * Emite no Moloni a fatura-recibo de uma viagem terminada:
+ * Emite no Moloni o documento de uma viagem terminada:
  * taxa de entrada + minutos de viagem + km percorridos + uma linha por penalização de dano.
  *
+ * O tipo de documento é configurável (MOLONI_TIPO_DOCUMENTO): fatura-recibo, que exige a série
+ * comunicada à AT, ou documento interno, sem valor fiscal, que o Moloni aceita mesmo sem essa comunicação.
  * Os preços do tarifário incluem IVA; no Moloni as linhas levam o preço sem IVA.
  * Os artigos têm de existir no Moloni com as referências DN-TAXA, DN-MIN, DN-KM e DN-DANO.
  */
@@ -171,7 +173,8 @@ public class FaturacaoService {
         }
     }
 
-    private record Documento(long id, boolean finalizado, String pdf) { }
+    /** @param tipo "FR" (fatura-recibo) ou "DI" (documento interno) */
+    private record Documento(long id, boolean finalizado, String pdf, String tipo) { }
 
     private synchronized void emitir(Reserva r) {
         carregarConfiguracao();
@@ -199,20 +202,22 @@ public class FaturacaoService {
             }
         }
         Documento doc = emitirDocumento(r.getUtilizador(), linhas, "DriveNow reserva #" + r.getId());
-        r.faturaCriada(doc.id(), doc.finalizado(), doc.pdf());
+        r.faturaCriada(doc.id(), doc.finalizado(), doc.pdf(), doc.tipo());
     }
 
     private Documento emitirDocumento(Utilizador cliente, List<Map<String, Object>> linhas, String referencia) {
         long clienteId = garantirCliente(cliente);
         boolean fechar = moloni.config().fecharDocumentos();
+        boolean interno = moloni.config().documentoInterno();
         String hoje = LocalDate.now(LISBOA).toString();
-        JsonNode criado = moloni.insert("invoiceReceipts/insert", params(
+        // O documento interno não tem o campo our_reference: a referência vai nas notas.
+        JsonNode criado = moloni.insert(interno ? "internalDocuments/insert" : "invoiceReceipts/insert", params(
                 "company_id", empresaId,
                 "date", hoje,
                 "expiration_date", hoje,
                 "document_set_id", serieId,
                 "customer_id", clienteId,
-                "our_reference", referencia,
+                interno ? "notes" : "our_reference", referencia,
                 "products", linhas,
                 "status", fechar ? 1 : 0));
         long documentoId = criado.path("document_id").asLong();
@@ -221,8 +226,9 @@ public class FaturacaoService {
             JsonNode link = moloni.call("documents/getPDFLink", params("company_id", empresaId, "document_id", documentoId));
             pdf = link.path("url").asText(null);
         }
-        log.info("Fatura-recibo {} criada no Moloni ({}): {}", documentoId, fechar ? "finalizada" : "rascunho", referencia);
-        return new Documento(documentoId, fechar, pdf);
+        log.info("{} {} criado no Moloni ({}): {}", interno ? "Documento interno" : "Fatura-recibo", documentoId,
+                fechar ? "finalizado" : "rascunho", referencia);
+        return new Documento(documentoId, fechar, pdf, interno ? "DI" : "FR");
     }
 
     private Map<String, Object> linha(Artigo a, String nome, long qtd, BigDecimal precoComIva, double iva) {
@@ -298,8 +304,10 @@ public class FaturacaoService {
                     : primeiroId(moloni.call("companies/getAll", Map.of()), "company_id", "empresa");
         }
         if (serieId == null) {
-            serieId = primeiroId(moloni.call("documentSets/getAll", params("company_id", empresaId)),
-                    "document_set_id", "série de documentos");
+            serieId = moloni.config().serieId() != null
+                    ? moloni.config().serieId()
+                    : primeiroId(moloni.call("documentSets/getAll", params("company_id", empresaId)),
+                            "document_set_id", "série de documentos");
         }
         if (vencimentoId == null) {
             vencimentoId = primeiroId(moloni.call("maturityDates/getAll", params("company_id", empresaId)),

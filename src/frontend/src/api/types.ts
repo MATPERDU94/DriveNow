@@ -104,6 +104,8 @@ export interface Reserva {
   moloniDocumentoId: number | null;
   faturaPdfUrl: string | null;
   faturaErro: string | null;
+  /** Tipo do documento no Moloni: FR = fatura-recibo; DI = documento interno (sem valor fiscal) */
+  faturaTipo?: 'FR' | 'DI' | null;
 }
 
 /** Trajeto da viagem: percurso pelas ruas entre o local de início e o de fim (simulado). */

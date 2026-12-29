@@ -11,7 +11,8 @@ import { useIntervalo, useTitulo } from '../lib/hooks';
 const TRINTA_DIAS = 30 * 24 * 3600 * 1000;
 
 function ChipFatura({ r }: { r: Reserva }) {
-  if (r.estadoFatura === 'EMITIDA') return <span className="chip">{r.moloniDocumentoId ? `FR nº ${r.moloniDocumentoId}` : 'Emitida'}</span>;
+  const sigla = r.faturaTipo === 'DI' ? 'DI' : 'FR';
+  if (r.estadoFatura === 'EMITIDA') return <span className="chip">{r.moloniDocumentoId ? `${sigla} nº ${r.moloniDocumentoId}` : 'Emitida'}</span>;
   if (r.estadoFatura === 'RASCUNHO') return <span className="chip chip--cinza">Rascunho</span>;
   return <span className="chip chip--aviso">Pendente</span>;
 }

@@ -3176,6 +3176,289 @@
 						}
 					],
 					"description": "Precisa das pastas 2.2, 2.3 e 2.4 corridas antes."
+				},
+				{
+					"name": "2.6 Documento interno (alternativa à fatura)",
+					"description": "Documento interno: sem valor fiscal, por isso não precisa da série comunicada à AT e o PDF sai com os dados da empresa. Sugestão do docente (21/12) para a empresa DriveNow, onde a fatura-recibo é recusada (document_set_wsat_id). Correr antes 2.1, 2.2, 2.3 (Procurar DN-TAXA e DN-MIN) e 2.4 (1. Procurar cliente por NIF).",
+					"item": [
+						{
+							"name": "Criar documento interno finalizado (internalDocuments/insert)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.collectionVariables.set(\"hoje\", new Date().toISOString().slice(0, 10));"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"valid = 1\", () => pm.expect(j.valid, JSON.stringify(j)).to.eql(1));",
+											"if (j.valid === 1) {",
+											"    pm.collectionVariables.set(\"moloni_internal_document_id\", j.document_id);",
+											"    console.log(\"Documento interno criado: \" + j.document_id);",
+											"} else if (JSON.stringify(j).includes(\"wsat\")) {",
+											"    console.log(\"Recusado: a série também precisa de estar comunicada à AT para documentos internos.\");",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"date\": \"{{hoje}}\",\n  \"expiration_date\": \"{{hoje}}\",\n  \"document_set_id\": {{moloni_document_set_id}},\n  \"customer_id\": {{moloni_customer_id}},\n  \"notes\": \"DriveNow teste Postman\",\n  \"products\": [\n    {\n      \"product_id\": {{moloni_product_taxa_id}},\n      \"name\": \"Taxa de entrada - teste\",\n      \"qty\": 1,\n      \"price\": 8.1301,\n      \"taxes\": [\n        {\n          \"tax_id\": {{moloni_tax_id}}\n        }\n      ]\n    },\n    {\n      \"product_id\": {{moloni_product_min_id}},\n      \"name\": \"Viagem teste (30 min)\",\n      \"qty\": 30,\n      \"price\": 0.1463,\n      \"taxes\": [\n        {\n          \"tax_id\": {{moloni_tax_id}}\n        }\n      ]\n    }\n  ],\n  \"status\": 1\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/internalDocuments/insert/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"internalDocuments",
+										"insert",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Cria um documento interno finalizado (status 1) com duas linhas de teste. Para um rascunho, mudar status para 0."
+							},
+							"response": []
+						},
+						{
+							"name": "Ver documento interno (internalDocuments/getOne)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"console.log(\"Documento interno \" + j.document_id + \" | \" + j.document_set_name + \"/\" + j.number",
+											"    + \" | total \" + j.net_value + \" | estado \" + (j.status == 1 ? \"finalizado\" : \"rascunho\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"document_id\": {{moloni_internal_document_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/internalDocuments/getOne/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"internalDocuments",
+										"getOne",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lê o documento interno criado no pedido anterior."
+							},
+							"response": []
+						},
+						{
+							"name": "Link do PDF do documento interno (documents/getPDFLink)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"pm.test(\"Tem PDF\", () => pm.expect(j.url, JSON.stringify(j)).to.be.a(\"string\"));",
+											"console.log(\"PDF: \" + j.url);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"document_id\": {{moloni_internal_document_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/documents/getPDFLink/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"documents",
+										"getPDFLink",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "PDF do documento interno (só existe se estiver finalizado). Abrir o url no browser: deve sair com os dados da empresa."
+							},
+							"response": []
+						},
+						{
+							"name": "Listar documentos internos (internalDocuments/getAll)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const j = pm.response.json();",
+											"pm.test(\"Sem erro do Moloni\", () => pm.expect(j && j.error, JSON.stringify(j)).to.be.undefined);",
+											"",
+											"if (Array.isArray(j)) {",
+											"    console.log(j.length + \" documentos internos\");",
+											"    j.forEach(d => console.log(d.document_id + \" | \" + d.document_set_name + \"/\" + d.number + \" | \"",
+											"        + (d.status == 1 ? \"finalizado\" : \"rascunho\") + \" | \" + d.net_value + \" EUR | \" + (d.notes || \"\")));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"company_id\": {{moloni_company_id}},\n  \"qty\": 20,\n  \"offset\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{moloni_url}}/internalDocuments/getAll/?access_token={{moloni_access_token}}&json=true&human_errors=true",
+									"host": [
+										"{{moloni_url}}"
+									],
+									"path": [
+										"internalDocuments",
+										"getAll",
+										""
+									],
+									"query": [
+										{
+											"key": "access_token",
+											"value": "{{moloni_access_token}}"
+										},
+										{
+											"key": "json",
+											"value": "true"
+										},
+										{
+											"key": "human_errors",
+											"value": "true"
+										}
+									]
+								},
+								"description": "Lista os documentos internos da empresa, incluindo os que a app cria quando MOLONI_TIPO_DOCUMENTO=documento-interno."
+							},
+							"response": []
+						}
+					]
 				}
 			],
 			"description": "API do Moloni (https://api.moloni.pt/v1). Cada pedido é um POST com o access_token no endereço e os\nparâmetros em JSON (json=true), tal como o MoloniClient do backend.\nOrdem: 2.1 Login → 2.2 Configuração → 2.3 Artigos → 2.4 Clientes → 2.5 Fatura-recibo.",
@@ -4388,6 +4671,11 @@
 		},
 		{
 			"key": "sap_bp_role_uri",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "moloni_internal_document_id",
 			"value": "",
 			"type": "string"
 		}

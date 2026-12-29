@@ -11,7 +11,7 @@ API REST da DriveNow: utilizadores, reservas, relatos de início e de fim de via
 src/main/java/pt/drivenow/
 ├── odoo/          OdooClient: chamadas à API JSON-2 do Odoo 19
 ├── moloni/        MoloniClient: login OAuth e chamadas à API do Moloni
-├── faturacao/     fatura-recibo no Moloni no fim de cada viagem
+├── faturacao/     fatura-recibo ou documento interno no Moloni no fim de cada viagem
 ├── frota/         GET /api/viaturas (Odoo + posição GPS + disponibilidade)
 ├── localizacao/   posição GPS de cada viatura (atualizada no fim de cada viagem)
 ├── danos/         GET /api/danos/tipos (tabela de custos do Odoo)
@@ -119,7 +119,7 @@ curl -s localhost:8080/api/me -H "Authorization: Bearer $TOKEN" | python3 -m jso
 | GET | `/api/reservas/ativa` | Reserva ativa (204 se não houver) |
 | GET | `/api/reservas/{id}` | Uma reserva |
 | POST | `/api/reservas/{id}/cancelar` | Cancelar (só antes de começar) |
-| POST | `/api/reservas/{id}/faturar` | Emitir (ou repetir) a fatura-recibo no Moloni |
+| POST | `/api/reservas/{id}/faturar` | Emitir (ou repetir) o documento da viagem no Moloni |
 | POST | `/api/reservas/{id}/relatos` | Relato `{tipo: INICIO/FIM, observacoes, danos: [{tipoDanoId, descricao}], latitude, longitude, quilometragem}` (coordenadas e quilometragem obrigatórias no FIM) |
 | GET | `/api/reservas/{id}/relatos` | Relatos da reserva |
 | GET | `/api/reservas/{id}/trajeto` | Trajeto da viagem: percurso pelas ruas entre o início e o fim (204 se a reserva foi cancelada) |
@@ -175,7 +175,23 @@ Todos os carros vão à oficina DriveNow a cada **15 000 km** (documento "Oficin
 
 ## Faturação (Moloni)
 
-No fim de cada viagem (relato de FIM), o backend emite no Moloni uma **fatura-recibo**:
+No fim de cada viagem (relato de FIM), o backend emite no Moloni um documento com as linhas da viagem.
+O tipo de documento, a empresa e a série são parâmetros do `.env`:
+
+| Variável | Valores |
+|---|---|
+| `MOLONI_COMPANY_ID` | `404033` = empresa DriveNow; `5` = Empresa Demonstração (partilhada); vazio = primeira empresa da conta |
+| `MOLONI_TIPO_DOCUMENTO` | `fatura-recibo` (por omissão; exige a série comunicada à AT) ou `documento-interno` (sem valor fiscal) |
+| `MOLONI_SERIE_ID` | id da série (`documentSets/getAll`); vazio = primeira série da empresa |
+| `MOLONI_FECHAR_DOCUMENTOS` | `false` = rascunho, sem PDF; `true` = finalizado, com PDF |
+
+A série da empresa DriveNow não está comunicada à AT (empresa fictícia; não se comunica em nome de um contribuinte real),
+por isso o Moloni recusa nela faturas-recibo, mesmo em rascunho ("Field 'document_set_wsat_id' must be valid").
+Aceita **documentos internos**, que não têm valor fiscal e cujo PDF sai com os dados da DriveNow. Para trocar tudo de uma vez:
+`./moloni.sh empresa` (DriveNow, documento interno finalizado) ou `./moloni.sh demo` (Empresa Demonstração, fatura-recibo
+finalizada). Numa empresa real, com a série comunicada à AT, bastaria `MOLONI_TIPO_DOCUMENTO=fatura-recibo`.
+
+Linhas do documento:
 
 | Linha | Artigo no Moloni (referência) |
 |---|---|
@@ -187,7 +203,7 @@ No fim de cada viagem (relato de FIM), o backend emite no Moloni uma **fatura-re
 - Os quatro artigos têm de ser criados uma vez no Moloni (**Tabelas → Artigos**), do tipo **Serviço** e com **IVA 23%**.
 - Os preços do tarifário **incluem IVA**; no Moloni as linhas levam o preço sem IVA.
 - O cliente é criado no Moloni com o NIF do utilizador (ou como "Consumidor final", NIF 999999990, se não tiver NIF).
-- `MOLONI_FECHAR_DOCUMENTOS=false` (por omissão): a fatura fica em **rascunho**, sem valor fiscal e sem PDF. Com `true`, é finalizada e o `faturaPdfUrl` da reserva traz o link do PDF.
+- `MOLONI_FECHAR_DOCUMENTOS=false` (por omissão): o documento fica em **rascunho**, sem PDF (a app mostra "Ver rascunho"). Com `true`, é finalizado e o `faturaPdfUrl` da reserva traz o link do PDF. O campo `faturaTipo` da reserva diz que documento foi criado (`FR` ou `DI`).
 - Se o Moloni falhar, a viagem termina na mesma; a reserva fica com `estadoFatura: ERRO` e o motivo em `faturaErro`. Para tentar de novo: `curl -X POST localhost:8080/api/reservas/{id}/faturar`.
 
 ## Danos (diagrama 4)
