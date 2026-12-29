@@ -38,7 +38,8 @@ public class N8nClient {
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(cliente);
-        fabrica.setReadTimeout(Duration.ofSeconds(10));
+        // O fluxo "cliente registado" faz vários pedidos ao SAP antes de responder (cerca de 5 s).
+        fabrica.setReadTimeout(Duration.ofSeconds(30));
         this.http = RestClient.builder()
                 .baseUrl(configurado ? url : "http://localhost")
                 .requestFactory(fabrica)

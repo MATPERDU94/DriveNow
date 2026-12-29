@@ -1,7 +1,5 @@
 package pt.drivenow.auth;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.http.HttpStatus;
@@ -12,7 +10,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import pt.drivenow.faturacao.FaturacaoService;
-import pt.drivenow.n8n.N8nClient;
+import pt.drivenow.utilizadores.ClienteSapService;
 
 /**
  * POST /api/auth/registar: criar conta (dados pessoais + meio de pagamento) e devolver o token.
@@ -27,12 +25,12 @@ public class AuthController {
 
     private final AuthService auth;
     private final FaturacaoService faturacao;
-    private final N8nClient n8n;
+    private final ClienteSapService clienteSap;
 
-    public AuthController(AuthService auth, FaturacaoService faturacao, N8nClient n8n) {
+    public AuthController(AuthService auth, FaturacaoService faturacao, ClienteSapService clienteSap) {
         this.auth = auth;
         this.faturacao = faturacao;
-        this.n8n = n8n;
+        this.clienteSap = clienteSap;
     }
 
     @PostMapping("/registar")
@@ -42,24 +40,10 @@ public class AuthController {
         // Diagrama 1: criar também o cliente no Moloni (em segundo plano; se falhar, é criado na 1.ª fatura).
         long id = sessao.utilizador().id();
         CompletableFuture.runAsync(() -> faturacao.registarClienteSemFalhar(id));
-        // Diagrama 1: evento "cliente registado" para o n8n, que cria o cliente (Business Partner) no SAP.
-        Map<String, Object> evento = eventoClienteRegistado(id, pedido);
-        CompletableFuture.runAsync(() -> n8n.enviar("cliente-registado", evento));
+        // Diagrama 1: evento "cliente registado" para o n8n, que cria o cliente (Business Partner) em rascunho no
+        // SAP e devolve o DraftUUID, guardado para o perfil e o apagar da conta chegarem ao mesmo rascunho.
+        CompletableFuture.runAsync(() -> clienteSap.registar(id));
         return sessao;
-    }
-
-    private static Map<String, Object> eventoClienteRegistado(long id, AuthService.PedidoRegisto p) {
-        String nome = p.nome().trim().replaceAll("\\s+", " ");
-        int espaco = nome.indexOf(' ');
-        Map<String, Object> evento = new LinkedHashMap<>();
-        evento.put("utilizadorId", id);
-        evento.put("nome", nome);
-        evento.put("primeiroNome", espaco < 0 ? nome : nome.substring(0, espaco));
-        evento.put("apelido", espaco < 0 ? nome : nome.substring(espaco + 1));
-        evento.put("email", p.email().trim().toLowerCase());
-        evento.put("nif", p.nif());
-        evento.put("telefone", p.telefone());
-        return evento;
     }
 
     @PostMapping("/login")

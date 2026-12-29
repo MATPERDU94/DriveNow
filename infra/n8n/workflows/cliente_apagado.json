@@ -1,0 +1,133 @@
+{
+  "name": "DriveNow - Cliente apagado",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cliente-apagado",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "drivenow-cliente-apagado"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "Fetch"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "name": "Obter token CSRF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Webhook').first().json.body.draftUuid }}',IsActiveEntity=false)",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').first().json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').first().json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Descartar rascunho (DELETE)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Obter token CSRF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obter token CSRF": {
+      "main": [
+        [
+          {
+            "node": "Descartar rascunho (DELETE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

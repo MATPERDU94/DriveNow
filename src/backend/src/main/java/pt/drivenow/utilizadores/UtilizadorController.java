@@ -8,11 +8,14 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import pt.drivenow.auth.Autenticacao;
@@ -26,10 +29,12 @@ import pt.drivenow.pagamentos.MeioPagamentoDto;
 import pt.drivenow.pagamentos.PagamentoService;
 import pt.drivenow.pagamentos.PedidoMeioPagamento;
 import pt.drivenow.pagamentos.PosPagamento;
+import pt.drivenow.reservas.EstadoReserva;
+import pt.drivenow.reservas.ReservaRepository;
 
 /**
  * O utilizador autenticado (ecrã "Perfil"):
- * GET/PUT /api/me, PUT /api/me/pagamento, GET /api/me/cobrancas, POST /api/me/cobrancas/pagar.
+ * GET/PUT/DELETE /api/me, PUT /api/me/pagamento, GET /api/me/cobrancas, POST /api/me/cobrancas/pagar.
  */
 @RestController
 @RequestMapping("/api/me")
@@ -42,13 +47,18 @@ public class UtilizadorController {
     private final PagamentoService pagamentos;
     private final PosPagamento posPagamento;
     private final FaturacaoService faturacao;
+    private final ClienteSapService clienteSap;
+    private final ReservaRepository reservas;
 
     public UtilizadorController(UtilizadorRepository utilizadores, PagamentoService pagamentos,
-            PosPagamento posPagamento, FaturacaoService faturacao) {
+            PosPagamento posPagamento, FaturacaoService faturacao, ClienteSapService clienteSap,
+            ReservaRepository reservas) {
         this.utilizadores = utilizadores;
         this.pagamentos = pagamentos;
         this.posPagamento = posPagamento;
         this.faturacao = faturacao;
+        this.clienteSap = clienteSap;
+        this.reservas = reservas;
     }
 
     @GetMapping
@@ -79,15 +89,46 @@ public class UtilizadorController {
         }
         u.atualizarDados(p.nome().trim(), email, p.nif(), tel);
         UtilizadorDto dto = dto(utilizadores.save(u));
-        // Diagrama 1: o cliente no Moloni passa a ter os dados novos (em segundo plano, depois de gravar).
+        // Diagrama 1: o cliente no Moloni e o rascunho no SAP (via n8n, PATCH) passam a ter os dados novos
+        // (em segundo plano, depois de gravar).
         long id = u.getId();
+        depoisDeGravar(() -> {
+            faturacao.atualizarClienteSemFalhar(id);
+            clienteSap.atualizar(id);
+        });
+        return dto;
+    }
+
+    /**
+     * Apagar a conta: só sem reserva ativa e sem dívidas. Os dados pessoais são retirados (as viagens ficam para o
+     * histórico e os documentos no Moloni, por serem de faturação) e o rascunho do cliente no SAP é descartado.
+     */
+    @DeleteMapping
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void apagar(@AuthenticationPrincipal Jwt jwt) {
+        long id = Autenticacao.utilizadorId(jwt);
+        Utilizador u = buscar(id);
+        if (reservas.existsByUtilizadorIdAndEstadoIn(id, List.of(EstadoReserva.RESERVADA, EstadoReserva.EM_CURSO))) {
+            throw new RegraNegocioException("Termine a viagem ou cancele a reserva antes de apagar a conta");
+        }
+        if (pagamentos.valorEmDivida(id).signum() > 0) {
+            throw new RegraNegocioException("Pague primeiro o valor em dívida, no Perfil, e depois apague a conta");
+        }
+        String draftUuid = u.getSapDraftUuid();
+        u.apagar();
+        utilizadores.save(u);
+        depoisDeGravar(() -> clienteSap.apagar(id, draftUuid));
+    }
+
+    /** Corre a tarefa em segundo plano, só depois de a transação ser gravada. */
+    private static void depoisDeGravar(Runnable tarefa) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                CompletableFuture.runAsync(() -> faturacao.atualizarClienteSemFalhar(id));
+                CompletableFuture.runAsync(tarefa);
             }
         });
-        return dto;
     }
 
     /** Alterar o meio de pagamento; as dívidas pendentes são cobradas de novo de imediato. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Liga o n8n da DriveNow aos outros sistemas (SAP e Odoo) e ao backend.
 #
-#   ./n8n.sh importar   importa os 4 fluxos de infra/n8n/workflows, liga-os às credenciais e ativa-os:
+#   ./n8n.sh importar   importa os fluxos de infra/n8n/workflows, liga-os às credenciais e ativa-os:
 #                         - "SAP s20" (Basic Auth): criada à mão no n8n, com o utilizador e a password do SAP;
 #                         - "Odoo DriveNow" (Header Auth): criada por este script com a chave ODOO_API_KEY do
 #                           src/backend/.env (a chave não aparece no ecrã nem fica em ficheiros).
@@ -12,7 +12,7 @@
 #                       cria (ou atualiza) a credencial "SAP s20" com esse utilizador e com a password que estiver
 #                       copiada na área de transferência do Windows (copiar a password antes; não aparece no ecrã e
 #                       a área de transferência é limpa no fim). Depois faz o mesmo que "importar".
-#   ./n8n.sh ativar     só ativa (publica) os 4 fluxos já importados e reinicia o n8n
+#   ./n8n.sh ativar     só ativa (publica) os fluxos já importados e reinicia o n8n
 #   ./n8n.sh            mostra o estado: n8n a correr, fluxos ativos e N8N_URL do backend
 #
 # Antes da primeira vez: cd infra/n8n && docker compose up -d, abrir http://localhost:5678, criar a conta de
@@ -40,7 +40,7 @@ esperar() {
 }
 
 # Ids fixos com que o "importar" grava os fluxos.
-IDS="DriveNowCliente1 DriveNowDano0001 DriveNowDocs0001 DriveNowViagem01"
+IDS="DriveNowCliente1 DriveNowClienteA DriveNowClienteX DriveNowDano0001 DriveNowDocs0001 DriveNowViagem01"
 
 # n8n 2.x: publish:workflow, um fluxo de cada vez (o update:workflow --all deixou de ativar);
 # n8n 1.x: update:workflow --active=true. O n8n só carrega os fluxos ativos depois de reiniciar.
@@ -57,7 +57,7 @@ ativar() {
   done
   dc restart n8n > /dev/null 2>&1
   esperar
-  echo "Fluxos ativados: $ok de 4."
+  echo "Fluxos ativados: $ok de $(echo $IDS | wc -w)."
 }
 
 estado() {
@@ -65,7 +65,7 @@ estado() {
     echo "n8n: a correr em http://localhost:5678"
     # Um webhook ativo para POST responde a um GET com "Did you mean to make a POST request?";
     # um inativo responde "is not registered". Assim vê-se o estado sem disparar o fluxo.
-    for w in cliente-registado viagem-terminada dano-reportado; do
+    for w in cliente-registado cliente-atualizado cliente-apagado viagem-terminada dano-reportado; do
       if curl -s "http://localhost:5678/webhook/$w" | grep -qi "did you mean"; then
         echo "  fluxo $w: ativo"
       else
@@ -122,7 +122,8 @@ if not sap:
 if len(sap) != 1:
     sys.exit('Crie primeiro no n8n a credencial "SAP s20" (Create > Credential > Basic Auth) e corra outra vez.')
 id_sap = sap[0]["id"]
-ids = {"cliente_registado": "DriveNowCliente1", "dano_reportado": "DriveNowDano0001",
+ids = {"cliente_registado": "DriveNowCliente1", "cliente_atualizado": "DriveNowClienteA",
+       "cliente_apagado": "DriveNowClienteX", "dano_reportado": "DriveNowDano0001",
        "documentos_carros": "DriveNowDocs0001", "viagem_terminada": "DriveNowViagem01"}
 for f in sorted(glob.glob(origem + "/*.json")):
     nome = os.path.splitext(os.path.basename(f))[0]

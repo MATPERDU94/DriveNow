@@ -1,0 +1,271 @@
+{
+  "name": "DriveNow - Cliente atualizado",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cliente-atualizado",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "drivenow-cliente-atualizado"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "Fetch"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "name": "Obter token CSRF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Webhook').first().json.body.draftUuid }}',IsActiveEntity=false)",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').first().json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').first().json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"FirstName\": {{ JSON.stringify($('Webhook').first().json.body.primeiroNome) }}, \"LastName\": {{ JSON.stringify($('Webhook').first().json.body.apelido) }}}"
+      },
+      "name": "Atualizar nome (PATCH)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Webhook').first().json.body.draftUuid }}',IsActiveEntity=false)?$expand=to_BusinessPartnerTaxNumber,to_BPAddressIndependentEmail,to_BPAddressIndependentMobile&$format=json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').first().json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').first().json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Ler rascunho",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Para cada dado (email, telemóvel, NIF): se o rascunho já o tem, PATCH; senão, POST.\nconst ev = $('Webhook').first().json.body;\nconst d = $('Ler rascunho').first().json.d;\nconst base = \"C_BusinessPartner(BusinessPartner='',DraftUUID=guid'\" + ev.draftUuid + \"',IsActiveEntity=false)\";\nconst rel = (u) => u.split('MD_BUSINESSPARTNER_SRV/')[1];\nconst lista = (nav) => (d[nav] && d[nav].results) ? d[nav].results : [];\nconst pedidos = [];\nconst emails = lista('to_BPAddressIndependentEmail');\nif (ev.email) {\n  pedidos.push(emails.length\n    ? { method: 'PATCH', path: rel(emails[0].__metadata.uri), body: { EmailAddress: ev.email } }\n    : { method: 'POST', path: base + '/to_BPAddressIndependentEmail', body: { EmailAddress: ev.email, IsDefaultEmailAddress: true } });\n}\nconst telemoveis = lista('to_BPAddressIndependentMobile');\nif (ev.telefone) {\n  pedidos.push(telemoveis.length\n    ? { method: 'PATCH', path: rel(telemoveis[0].__metadata.uri), body: { MobilePhoneNumber: ev.telefone } }\n    : { method: 'POST', path: base + '/to_BPAddressIndependentMobile', body: { MobilePhoneCountry: 'PT', MobilePhoneNumber: ev.telefone, IsDefaultPhoneNumber: true } });\n}\nconst nifs = lista('to_BusinessPartnerTaxNumber');\nif (ev.nif) {\n  pedidos.push(nifs.length\n    ? { method: 'PATCH', path: rel(nifs[0].__metadata.uri), body: { BPTaxNumber: ev.nif } }\n    : { method: 'POST', path: base + '/to_BusinessPartnerTaxNumber', body: { BPTaxTypeForEdit: 'PT0', BPTaxNumber: ev.nif } });\n}\nreturn pedidos.map((p) => ({ json: p }));\n"
+      },
+      "name": "Preparar alterações",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/{{ $json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').first().json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').first().json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "name": "Aplicar alterações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Obter token CSRF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obter token CSRF": {
+      "main": [
+        [
+          {
+            "node": "Atualizar nome (PATCH)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar nome (PATCH)": {
+      "main": [
+        [
+          {
+            "node": "Ler rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler rascunho": {
+      "main": [
+        [
+          {
+            "node": "Preparar alterações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alterações": {
+      "main": [
+        [
+          {
+            "node": "Aplicar alterações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

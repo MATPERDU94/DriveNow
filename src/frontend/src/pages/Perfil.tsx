@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CreditCard, Landmark, LogOut, Plus } from 'lucide-react';
+import { AlertTriangle, CreditCard, Landmark, LogOut, Plus, Trash2 } from 'lucide-react';
 import { api, type ApiError } from '../api/client';
 import type { MeioPagamento } from '../api/types';
 import { useSessao } from '../state/sessao';
@@ -61,6 +61,23 @@ export default function Perfil() {
   const [aGuardarPag, setAGuardarPag] = useState(false);
   const [erroPag, setErroPag] = useState<string | null>(null);
   const [aCobrar, setACobrar] = useState(false);
+  const [modalApagar, setModalApagar] = useState(false);
+  const [aApagar, setAApagar] = useState(false);
+  const [erroApagar, setErroApagar] = useState<string | null>(null);
+
+  async function apagarConta() {
+    setAApagar(true);
+    setErroApagar(null);
+    try {
+      await api.apagarConta();
+      sair();
+      nav('/entrar', { replace: true });
+      toast('A sua conta foi apagada.');
+    } catch (e) {
+      setErroApagar((e as ApiError).detalhe ?? 'Não foi possível apagar a conta.');
+      setAApagar(false);
+    }
+  }
 
   useEffect(() => {
     void atualizarUtilizador();
@@ -274,6 +291,16 @@ export default function Perfil() {
             >
               <LogOut size={18} /> Terminar sessão
             </Botao>
+            <Botao
+              variante="perigo"
+              className="btn--md"
+              onClick={() => {
+                setErroApagar(null);
+                setModalApagar(true);
+              }}
+            >
+              <Trash2 size={18} /> Apagar conta
+            </Botao>
           </section>
         </div>
       </div>
@@ -299,6 +326,35 @@ export default function Perfil() {
             <div className="alerta alerta--erro" style={{ marginTop: 14 }}>
               <AlertTriangle size={18} />
               <span>{erroPag}</span>
+            </div>
+          ) : null}
+        </Modal>
+      ) : null}
+
+      {modalApagar ? (
+        <Modal
+          titulo="Apagar conta"
+          subtitulo="Os seus dados pessoais são apagados e deixa de poder entrar com este email."
+          aoFechar={() => !aApagar && setModalApagar(false)}
+          rodape={
+            <>
+              <Botao variante="claro" className="btn--md" onClick={() => setModalApagar(false)} disabled={aApagar}>
+                Cancelar
+              </Botao>
+              <Botao variante="perigo" className="btn--md" onClick={apagarConta} carregando={aApagar}>
+                Apagar conta
+              </Botao>
+            </>
+          }
+        >
+          <p>
+            As viagens feitas ficam no histórico da DriveNow e os documentos de faturação ficam no Moloni, como a lei
+            obriga. O seu registo de cliente no SAP é descartado.
+          </p>
+          {erroApagar ? (
+            <div className="alerta alerta--erro" style={{ marginTop: 14 }}>
+              <AlertTriangle size={18} />
+              <span>{erroApagar}</span>
             </div>
           ) : null}
         </Modal>

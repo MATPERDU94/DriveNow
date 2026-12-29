@@ -5,7 +5,8 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "cliente-registado",
-        "options": {}
+        "options": {},
+        "responseMode": "responseNode"
       },
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
@@ -107,6 +108,147 @@
     {
       "parameters": {
         "method": "POST",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Criar rascunho do cliente').item.json.d.DraftUUID }}',IsActiveEntity=false)/to_BusinessPartnerTaxNumber",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').item.json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').item.json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"BPTaxTypeForEdit\": \"PT0\", \"BPTaxNumber\": {{ JSON.stringify($('Webhook').item.json.body.nif) }}}"
+      },
+      "name": "Adicionar NIF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -200
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Criar rascunho do cliente').item.json.d.DraftUUID }}',IsActiveEntity=false)/to_BPAddressIndependentEmail",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').item.json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').item.json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"EmailAddress\": {{ JSON.stringify($('Webhook').item.json.body.email) }}, \"IsDefaultEmailAddress\": true}"
+      },
+      "name": "Adicionar email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -200
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Criar rascunho do cliente').item.json.d.DraftUUID }}',IsActiveEntity=false)/to_BPAddressIndependentMobile",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "sap-client",
+              "value": "305"
+            },
+            {
+              "name": "X-CSRF-Token",
+              "value": "={{ $('Obter token CSRF').item.json.headers['x-csrf-token'] }}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ ($('Obter token CSRF').item.json.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"MobilePhoneCountry\": \"PT\", \"MobilePhoneNumber\": {{ JSON.stringify($('Webhook').item.json.body.telefone || \"\") }}, \"IsDefaultPhoneNumber\": true}"
+      },
+      "name": "Adicionar telemóvel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -200
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "SAP s20"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
         "url": "=https://s20.gb.ucc.cit.tum.de/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner(BusinessPartner='',DraftUUID=guid'{{ $('Criar rascunho do cliente').item.json.d.DraftUUID }}',IsActiveEntity=false)/to_BusinessPartnerRole",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
@@ -140,8 +282,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        0
+        240,
+        200
       ],
       "credentials": {
         "httpBasicAuth": {
@@ -192,8 +334,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        0
+        720,
+        200
       ],
       "credentials": {
         "httpBasicAuth": {
@@ -239,7 +381,7 @@
       "typeVersion": 4.2,
       "position": [
         1200,
-        0
+        200
       ],
       "credentials": {
         "httpBasicAuth": {
@@ -247,6 +389,20 @@
           "name": "SAP s20"
         }
       }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"draftUuid\": {{ JSON.stringify($('Criar rascunho do cliente').item.json.d.DraftUUID) }} }",
+        "options": {}
+      },
+      "name": "Responder ao backend",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        200
+      ]
     }
   ],
   "connections": {
@@ -276,6 +432,39 @@
       "main": [
         [
           {
+            "node": "Adicionar NIF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar NIF": {
+      "main": [
+        [
+          {
+            "node": "Adicionar email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar email": {
+      "main": [
+        [
+          {
+            "node": "Adicionar telemóvel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar telemóvel": {
+      "main": [
+        [
+          {
             "node": "Adicionar papel de cliente",
             "type": "main",
             "index": 0
@@ -299,6 +488,17 @@
         [
           {
             "node": "Adicionar morada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar morada": {
+      "main": [
+        [
+          {
+            "node": "Responder ao backend",
             "type": "main",
             "index": 0
           }

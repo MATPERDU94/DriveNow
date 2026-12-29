@@ -108,6 +108,7 @@ curl -s localhost:8080/api/me -H "Authorization: Bearer $TOKEN" | python3 -m jso
 | POST | `/api/auth/registar` | Criar conta (dados + meio de pagamento) → token |
 | POST | `/api/auth/login` | Login → token |
 | GET / PUT | `/api/me` | Ver / alterar os dados pessoais |
+| DELETE | `/api/me` | Apagar a conta (sem reserva ativa nem dívidas): retira os dados pessoais e descarta o cliente no SAP |
 | PUT | `/api/me/pagamento` | Alterar o meio de pagamento (paga as dívidas pendentes) |
 | GET | `/api/me/cobrancas` | Cobranças do utilizador |
 | POST | `/api/me/cobrancas/pagar` | Tentar pagar de novo as dívidas |
@@ -175,10 +176,17 @@ Todos os carros vão à oficina DriveNow a cada **15 000 km** (documento "Oficin
 
 ## n8n (orquestração)
 
-Com `N8N_URL` no `.env`, o backend envia os eventos ao n8n (`POST {N8N_URL}/webhook/<evento>`): **cliente-registado**
-(cria o cliente em rascunho no SAP s20), **viagem-terminada** (km no Odoo), **dano-reportado** (dano no Odoo, devolve o id) e,
-todos os dias às 8h, **Documentos dos carros** (alerta no Odoo). Se o n8n não responder, o backend faz diretamente a parte do
-Odoo (o SAP fica de fora).
+Com `N8N_URL` no `.env`, o backend envia os eventos ao n8n (`POST {N8N_URL}/webhook/<evento>`):
+
+- **cliente-registado** (conta criada): cria o cliente em rascunho no SAP s20 com nome, NIF (categoria PT0), email,
+  telemóvel, papel de cliente e morada, e devolve `{"draftUuid": ...}`, que o backend guarda (`utilizador.sap_draft_uuid`);
+- **cliente-atualizado** (perfil alterado): PATCH ao nome do rascunho e atualização do NIF, email e telemóvel;
+- **cliente-apagado** (`DELETE /api/me`): descarta o rascunho no SAP;
+- **viagem-terminada** (km no Odoo), **dano-reportado** (dano no Odoo, devolve o id) e, todos os dias às 8h,
+  **Documentos dos carros** (alerta no Odoo).
+
+O s20 não deixa ativar o cliente (falta a tabela das moradas com datas), por isso o ciclo de vida é todo sobre o rascunho.
+Se o n8n não responder, o backend faz diretamente a parte do Odoo (o SAP fica de fora).
 
 Primeira vez: `cd infra/n8n && docker compose up -d`, abrir http://localhost:5678, criar a conta de dono e a credencial
 **"SAP s20"** (Create → Credential → Basic Auth, com o utilizador e a password do SAP). Depois, na raiz do repositório:

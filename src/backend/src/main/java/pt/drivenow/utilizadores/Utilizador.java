@@ -38,6 +38,13 @@ public class Utilizador {
     /** Id do cliente no Moloni (preenchido pelo MoloniClient). */
     private Long moloniClienteId;
 
+    /** DraftUUID do cliente em rascunho no SAP s20 (devolvido pelo n8n ao criar a conta). */
+    @Column(length = 36)
+    private String sapDraftUuid;
+
+    /** Data em que a conta foi apagada (os dados pessoais são retirados; as viagens ficam para o histórico). */
+    private Instant apagadaEm;
+
     @Column(nullable = false)
     private Instant criadoEm = Instant.now();
 
@@ -70,6 +77,20 @@ public class Utilizador {
         this.telefone = telefone;
     }
 
+    /**
+     * Apagar a conta: retira os dados pessoais e impede novos inícios de sessão. As viagens e os documentos
+     * no Moloni ficam, porque são registos de faturação.
+     */
+    public void apagar() {
+        this.nome = "Conta apagada";
+        this.email = "apagada-" + id + "@drivenow.invalid";
+        this.nif = null;
+        this.telefone = null;
+        this.passwordHash = null;
+        this.sapDraftUuid = null;
+        this.apagadaEm = Instant.now();
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public String getEmail() { return email; }
@@ -79,8 +100,11 @@ public class Utilizador {
     public Instant getTermosAceitesEm() { return termosAceitesEm; }
     public String getSapBusinessPartnerId() { return sapBusinessPartnerId; }
     public Long getMoloniClienteId() { return moloniClienteId; }
+    public String getSapDraftUuid() { return sapDraftUuid; }
+    public Instant getApagadaEm() { return apagadaEm; }
     public Instant getCriadoEm() { return criadoEm; }
 
     public void setSapBusinessPartnerId(String sapBusinessPartnerId) { this.sapBusinessPartnerId = sapBusinessPartnerId; }
     public void setMoloniClienteId(Long moloniClienteId) { this.moloniClienteId = moloniClienteId; }
+    public void setSapDraftUuid(String sapDraftUuid) { this.sapDraftUuid = sapDraftUuid; }
 }

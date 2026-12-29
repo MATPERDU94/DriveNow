@@ -647,6 +647,13 @@ function rotear(metodo: string, caminhoCompleto: string, corpo: unknown, token: 
     gravar();
     return { status: 200, corpo: utilizadorDto(u) };
   }
+  if (caminho === '/me' && metodo === 'DELETE') {
+    const ativa = e.reservas.some((r) => r.utilizadorId === u.id && (r.estado === 'RESERVADA' || r.estado === 'EM_CURSO'));
+    if (ativa) throw regra('Termine a viagem ou cancele a reserva antes de apagar a conta');
+    Object.assign(u, { nome: 'Conta apagada', email: `apagada-${u.id}@drivenow.invalid`, nif: '', telefone: null, password: '' });
+    gravar();
+    return { status: 204, corpo: null };
+  }
   if (caminho === '/me/pagamento' && metodo === 'PUT') {
     u.meio = construirMeio(corpo as PedidoMeioPagamento);
     cobrarDividas(u.id);

@@ -142,6 +142,7 @@ export const api = {
   atualizarDados: (d: { nome: string; email: string; nif: string; telefone: string }) =>
     pedido<Utilizador>('PUT', '/me', d),
   alterarPagamento: (p: PedidoMeioPagamento) => pedido<Utilizador>('PUT', '/me/pagamento', p),
+  apagarConta: () => pedido<null>('DELETE', '/me'),
   cobrancas: () => pedido<Cobranca[]>('GET', '/me/cobrancas'),
   pagarDividas: () => pedido<Cobranca[]>('POST', '/me/cobrancas/pagar'),
 
