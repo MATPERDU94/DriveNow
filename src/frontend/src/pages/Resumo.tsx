@@ -215,14 +215,14 @@ export default function Resumo() {
             <div className="fatura__txt">
               <b>
                 {r.faturaTipo === 'DI' ? 'Documento interno' : 'Fatura-recibo'}
-                {r.moloniDocumentoId ? ` nº ${r.moloniDocumentoId}` : ''}
+                {r.faturaNumero ? ` ${r.faturaNumero}` : ''}
                 {r.estadoFatura === 'RASCUNHO' ? ' (rascunho)' : ''}
               </b>
               <span>
                 {r.estadoFatura === 'RASCUNHO'
                   ? 'Criado no Moloni em rascunho, ainda sem validade fiscal. Pode ver o rascunho e guardá-lo em PDF.'
                   : r.faturaTipo === 'DI'
-                    ? 'Documento interno do Moloni, com os dados da DriveNow e sem valor fiscal.'
+                    ? 'Sem valor fiscal. Por regra da AT, o Moloni não mostra preços nos documentos internos: o valor da viagem é o deste resumo.'
                     : `Enviada para ${utilizador?.email ?? 'o seu email'}`}
               </span>
             </div>

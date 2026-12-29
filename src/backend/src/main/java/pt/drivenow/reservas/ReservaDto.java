@@ -12,6 +12,7 @@ import java.time.Instant;
  * @param kmViagem          km finais - km iniciais (0 se a reserva foi cancelada)
  * @param valorKm           km da viagem × preço por km
  * @param faturaTipo        tipo do documento no Moloni: "FR" (fatura-recibo) ou "DI" (documento interno)
+ * @param faturaNumero      série e número do documento no Moloni, como no PDF (ex.: "M/2"); null nos antigos
  */
 public record ReservaDto(
         Long id,
@@ -42,7 +43,8 @@ public record ReservaDto(
         Long moloniDocumentoId,
         String faturaPdfUrl,
         String faturaErro,
-        String faturaTipo) {
+        String faturaTipo,
+        String faturaNumero) {
 
     public static ReservaDto de(Reserva r) {
         return new ReservaDto(
@@ -74,6 +76,7 @@ public record ReservaDto(
                 r.getMoloniDocumentoId(),
                 r.getFaturaPdfUrl(),
                 r.getFaturaErro(),
-                r.getFaturaTipo());
+                r.getFaturaTipo(),
+                r.getFaturaNumero());
     }
 }

@@ -173,8 +173,11 @@ public class FaturacaoService {
         }
     }
 
-    /** @param tipo "FR" (fatura-recibo) ou "DI" (documento interno) */
-    private record Documento(long id, boolean finalizado, String pdf, String tipo) { }
+    /**
+     * @param tipo   "FR" (fatura-recibo) ou "DI" (documento interno)
+     * @param numero série e número como o Moloni os mostra, ex.: "M/2" (null se não foi possível lê-los)
+     */
+    private record Documento(long id, boolean finalizado, String pdf, String tipo, String numero) { }
 
     private synchronized void emitir(Reserva r) {
         carregarConfiguracao();
@@ -202,7 +205,7 @@ public class FaturacaoService {
             }
         }
         Documento doc = emitirDocumento(r.getUtilizador(), linhas, "DriveNow reserva #" + r.getId());
-        r.faturaCriada(doc.id(), doc.finalizado(), doc.pdf(), doc.tipo());
+        r.faturaCriada(doc.id(), doc.finalizado(), doc.pdf(), doc.tipo(), doc.numero());
     }
 
     private Documento emitirDocumento(Utilizador cliente, List<Map<String, Object>> linhas, String referencia) {
@@ -222,13 +225,37 @@ public class FaturacaoService {
                 "status", fechar ? 1 : 0));
         long documentoId = criado.path("document_id").asLong();
         String pdf = null;
+        String numero = null;
         if (fechar) {
             JsonNode link = moloni.call("documents/getPDFLink", params("company_id", empresaId, "document_id", documentoId));
             pdf = link.path("url").asText(null);
+            numero = lerNumero(interno ? "internalDocuments/getOne" : "invoiceReceipts/getOne", documentoId);
         }
-        log.info("{} {} criado no Moloni ({}): {}", interno ? "Documento interno" : "Fatura-recibo", documentoId,
-                fechar ? "finalizado" : "rascunho", referencia);
-        return new Documento(documentoId, fechar, pdf, interno ? "DI" : "FR");
+        log.info("{} {} ({}) criado no Moloni ({}): {}", interno ? "Documento interno" : "Fatura-recibo",
+                numero != null ? numero : "sem número", documentoId, fechar ? "finalizado" : "rascunho", referencia);
+        return new Documento(documentoId, fechar, pdf, interno ? "DI" : "FR", numero);
+    }
+
+    /**
+     * Série e número do documento como aparecem no PDF do Moloni (ex.: "M/2" ou "M2026/316").
+     * Devolve null se o Moloni não os devolver; o documento fica emitido na mesma.
+     */
+    private String lerNumero(String endpoint, long documentoId) {
+        try {
+            JsonNode d = moloni.call(endpoint, params("company_id", empresaId, "document_id", documentoId));
+            long numero = d.path("number").asLong(0);
+            String serie = d.path("document_set").path("name").asText("");
+            if (serie.isBlank()) {
+                serie = d.path("document_set_name").asText("");
+            }
+            if (numero <= 0) {
+                return null;
+            }
+            return serie.isBlank() ? String.valueOf(numero) : serie + "/" + numero;
+        } catch (RuntimeException e) {
+            log.warn("Não foi possível ler o número do documento {} no Moloni: {}", documentoId, e.getMessage());
+            return null;
+        }
     }
 
     private Map<String, Object> linha(Artigo a, String nome, long qtd, BigDecimal precoComIva, double iva) {

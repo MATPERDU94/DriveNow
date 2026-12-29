@@ -116,6 +116,10 @@ public class Reserva {
     @Column(length = 2)
     private String faturaTipo;
 
+    /** Série e número do documento no Moloni, como aparecem no PDF (ex.: "M/2"). */
+    @Column(length = 40)
+    private String faturaNumero;
+
     @Column(length = 1000)
     private String faturaPdfUrl;
 
@@ -203,9 +207,10 @@ public class Reserva {
         this.pagamentoDescricao = meio;
     }
 
-    public void faturaCriada(long documentoId, boolean finalizada, String pdfUrl, String tipo) {
+    public void faturaCriada(long documentoId, boolean finalizada, String pdfUrl, String tipo, String numero) {
         this.moloniDocumentoId = documentoId;
         this.faturaTipo = tipo;
+        this.faturaNumero = numero;
         this.estadoFatura = finalizada ? EstadoFatura.EMITIDA : EstadoFatura.RASCUNHO;
         this.faturaPdfUrl = pdfUrl;
         this.faturaErro = null;
@@ -257,4 +262,5 @@ public class Reserva {
     public String getFaturaPdfUrl() { return faturaPdfUrl; }
     public String getFaturaErro() { return faturaErro; }
     public String getFaturaTipo() { return faturaTipo; }
+    public String getFaturaNumero() { return faturaNumero; }
 }

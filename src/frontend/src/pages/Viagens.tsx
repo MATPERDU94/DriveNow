@@ -12,7 +12,7 @@ const TRINTA_DIAS = 30 * 24 * 3600 * 1000;
 
 function ChipFatura({ r }: { r: Reserva }) {
   const sigla = r.faturaTipo === 'DI' ? 'DI' : 'FR';
-  if (r.estadoFatura === 'EMITIDA') return <span className="chip">{r.moloniDocumentoId ? `${sigla} nº ${r.moloniDocumentoId}` : 'Emitida'}</span>;
+  if (r.estadoFatura === 'EMITIDA') return <span className="chip">{r.faturaNumero ? `${sigla} ${r.faturaNumero}` : 'Emitida'}</span>;
   if (r.estadoFatura === 'RASCUNHO') return <span className="chip chip--cinza">Rascunho</span>;
   return <span className="chip chip--aviso">Pendente</span>;
 }
