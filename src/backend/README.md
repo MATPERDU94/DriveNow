@@ -131,7 +131,7 @@ curl -s localhost:8080/api/me -H "Authorization: Bearer $TOKEN" | python3 -m jso
 total = taxa de entrada + minutos × preço por minuto + km × preço por km + penalizações
 ```
 
-- Os preços estão no Odoo, por modelo, em **Frota → Tarifário** (ex.: Renault Zoe 10 € + 0,18 €/min + 0,10 €/km; Porsche Taycan 200 € + 0,63 €/min + 0,40 €/km). Os valores vêm de `CSV/Odoo/4_precos.csv`.
+- Os preços estão no Odoo, por modelo, em **Frota → Tarifário** (ex.: Renault Zoe 10 € + 0,18 €/min + 0,10 €/km; Porsche Taycan 200 € + 0,63 €/min + 0,40 €/km). Os valores vêm de `doc/CSV/Odoo/4_precos.csv`.
 - **Km da viagem** = km do painel no fim (relato de FIM, obrigatórios) − km do carro no momento da reserva (`kmInicial`). Os km iniciais são os do Odoo ou, se forem maiores, os km finais da última viagem desse carro.
 - Os km do painel não podem ser inferiores aos km iniciais, nem dar uma viagem com mais de 1000 km (quase de certeza um engano ao escrever).
 - A reserva guarda `precoKm`, `kmInicial`, `kmFinal`, `kmViagem` e `valorKm` (km da viagem × preço por km).

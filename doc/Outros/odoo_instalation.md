@@ -8,7 +8,7 @@ Guia para pôr o Odoo do projeto DriveNow a funcionar numa máquina nova, com a 
 |---|---|
 | `infra/odoo/docker-compose.yml` | Define os contentores do Odoo 19 e do PostgreSQL 16 |
 | `infra/odoo/addons/drivenow_danos/` | Módulo DriveNow: menu **Frota → Danos** (tabela de custos e registo de danos) |
-| `backup/*.zip` | Backup completo da base de dados (frota, danos, utilizadores, imagens) |
+| `infra/odoo/backup/*.zip` | Backup completo da base de dados (frota, danos, utilizadores, imagens) |
 | `doc/CSV/` | `FROTA.csv` (base original) e ficheiros de importação para o Odoo |
 
 > O código (docker-compose e módulo) vem pelo Git. Os **dados** (viaturas, danos registados, utilizadores) estão no backup `.zip`.
@@ -66,7 +66,7 @@ Com esta opção ficas com tudo igual: frota, tabela de danos, utilizadores e m�
 1. Abrir **http://localhost:8069/web/database/manager**
 2. Clicar em **Restore Database**
 3. **Master Password**: a master password do Odoo. Numa instalação nova, define-se aqui.
-4. **File**: escolher o `.zip` da pasta `backup/` do projeto
+4. **File**: escolher o `.zip` da pasta `infra/odoo/backup/` do projeto
    - No Windows com WSL, a pasta abre-se no Explorador em `\\wsl.localhost\Ubuntu\home\<utilizador>\drivenow\backup`
 5. **Database Name**: um nome à escolha (por exemplo `drivenow`)
 6. Escolher **This database was copied** e clicar em **Continue**
@@ -104,7 +104,7 @@ A ordem é obrigatória: cada veículo depende de um modelo, e cada modelo de um
 
 1. **http://localhost:8069/web/database/manager** → **Backup** ao lado da base de dados
 2. Master Password, formato **zip (includes filestore)** → **Backup**
-3. Copiar o `.zip` para `~/drivenow/backup/` e fazer commit e push
+3. Copiar o `.zip` para `~/drivenow/infra/odoo/backup/` e fazer commit e push
 
 > O GitHub recusa ficheiros com mais de **100 MB**. Se o backup for maior, partilha-o por outro meio (OneDrive, pen).
 

@@ -26,7 +26,7 @@ const CHAVE = 'drivenow.demo.v1';
 const CARTAO_RECUSA = '4000000000000002';
 const FRANQUIA = 1000;
 
-// Matrícula, modelo (como vem do Odoo), ano, lugares, km, taxa de entrada, preço/min - CSV/Odoo do repositório
+// Matrícula, modelo (como vem do Odoo), ano, lugares, km, taxa de entrada, preço/min - doc/CSV/Odoo do repositório
 const FROTA: [string, string, number, number, number, number, number][] = [
   ['12-AB-34', 'Tesla/Model 3', 2023, 5, 12500, 35, 0.3],
   ['56-CD-78', 'Tesla/Model Y', 2023, 5, 9800, 35, 0.33],
@@ -60,7 +60,7 @@ const FROTA: [string, string, number, number, number, number, number][] = [
   ['92-QQ-01', 'Dacia/Spring', 2023, 4, 15300, 5, 0.14],
 ];
 
-/** Preço por km de cada modelo, igual a CSV/Odoo/4_precos.csv: acompanha a taxa de entrada. */
+/** Preço por km de cada modelo, igual a doc/CSV/Odoo/4_precos.csv: acompanha a taxa de entrada. */
 const precoKmDe = (taxa: number) => (taxa <= 10 ? 0.1 : taxa <= 35 ? 0.15 : taxa <= 100 ? 0.25 : 0.4);
 
 // Tabela de danos do módulo drivenow_danos (Odoo)
