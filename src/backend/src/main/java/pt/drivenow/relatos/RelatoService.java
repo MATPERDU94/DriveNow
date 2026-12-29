@@ -151,9 +151,10 @@ public class RelatoService {
             evento.put("longitude", longitude);
             if (!n8n.enviar("viagem-terminada", evento)) {
                 frota.registarQuilometragem(reserva.getViaturaOdooId(), quilometragem);
-                // Diagrama 6 sem n8n: se o carro chegou aos km da revisão, cria a ordem de revisão no Odoo.
-                revisoes.verificarDepoisDaViagem(reserva.getViaturaOdooId(), quilometragem);
             }
+            // Diagrama 6 (com ou sem n8n): se o carro chegou aos km da revisão, cria a ordem de revisão no Odoo.
+            // Usa os km do painel desta viagem, por isso não depende de o n8n já ter registado a quilometragem.
+            revisoes.verificarDepoisDaViagem(reserva.getViaturaOdooId(), quilometragem);
         }
         return RelatoDto.de(relato);
     }

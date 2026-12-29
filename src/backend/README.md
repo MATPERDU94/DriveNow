@@ -168,10 +168,25 @@ Todos os carros vão à oficina DriveNow a cada **15 000 km** (documento "Oficin
   para os km atuais + 15 000.
 - **Backend**: um carro sai do mapa com o motivo **"Revisão por fazer"** quando o conta-km chega aos km da próxima revisão
   ou quando tem uma ordem de revisão por concluir.
-- **Fim da viagem sem n8n**: depois de registar os km no Odoo, o backend vê se o carro chegou à revisão e, se ainda não houver
-  ordem aberta, cria a ordem "Revisão" (estado Novo). Com o n8n ligado, é o fluxo do n8n que trata disto (diagrama 6).
+- **Fim da viagem**: os km vão para o Odoo pelo n8n (fluxo "Viagem terminada") ou, sem n8n, pelo backend. Em ambos os casos o
+  backend vê depois se o carro chegou à revisão e, se ainda não houver ordem aberta, cria a ordem "Revisão" (estado Novo).
 - Para testar: `python3 scripts/revisoes.py estado` (km que faltam em cada carro), `python3 scripts/revisoes.py preparar 12-AB-34 10`
   (a revisão desse carro fica a 10 km) e `python3 scripts/revisoes.py repor` (volta aos múltiplos de 15 000 km).
+
+## n8n (orquestração)
+
+Com `N8N_URL` no `.env`, o backend envia os eventos ao n8n (`POST {N8N_URL}/webhook/<evento>`): **cliente-registado**
+(cria o cliente em rascunho no SAP s20), **viagem-terminada** (km no Odoo), **dano-reportado** (dano no Odoo, devolve o id) e,
+todos os dias às 8h, **Documentos dos carros** (alerta no Odoo). Se o n8n não responder, o backend faz diretamente a parte do
+Odoo (o SAP fica de fora).
+
+Primeira vez: `cd infra/n8n && docker compose up -d`, abrir http://localhost:5678, criar a conta de dono e a credencial
+**"SAP s20"** (Create → Credential → Basic Auth, com o utilizador e a password do SAP). Depois, na raiz do repositório:
+
+- `./n8n.sh importar`: cria a credencial "Odoo DriveNow" com a `ODOO_API_KEY` do `.env` (sem a mostrar), importa e ativa os 4
+  fluxos de `infra/n8n/workflows` ligados às credenciais e à base `ODOO_DB`, põe `N8N_URL` no `.env` e reinicia o backend.
+  Pode correr-se outra vez sem duplicar nada (por exemplo, depois de uma chave nova do Odoo).
+- `./n8n.sh`: mostra se o n8n está a correr, os fluxos ativos e o `N8N_URL` do backend.
 
 ## Faturação (Moloni)
 
