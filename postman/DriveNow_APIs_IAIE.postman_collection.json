@@ -1085,6 +1085,571 @@
 						}
 					],
 					"description": "Estes pedidos não têm testes de sucesso: servem para registar o código HTTP que o s20 devolve (para o relatório)."
+				},
+				{
+					"name": "1.4 Ciclo de vida do cliente (NIF, email, telemóvel, PATCH, DELETE)",
+					"description": "O que a app faz no SAP desde o passo 14 (fluxos n8n \"cliente-registado\", \"cliente-atualizado\" e \"cliente-apagado\"; diagramas 1 e 8).\nCorrer pela ordem 1 → 10 (ou o Runner nesta pasta). Dados fictícios. Se der 403 \"CSRF token validation failed\", corre outra vez o 1.\nO rascunho é apagado no fim, por isso não fica lixo no s20.",
+					"item": [
+						{
+							"name": "1. Obter token CSRF",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const t = pm.response.headers.get(\"x-csrf-token\");",
+											"pm.test(\"Token CSRF recebido\", () => pm.expect(t).to.be.a(\"string\").and.not.eql(\"Required\"));",
+											"pm.collectionVariables.set(\"sap_csrf_token\", t);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "Fetch",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										""
+									]
+								},
+								"description": "Passo 1 e 2 do guia técnico: pede o token com X-CSRF-Token: Fetch e guarda-o na variável sap_csrf_token.\nO Postman guarda também os cookies da sessão, que têm de acompanhar o POST."
+							},
+							"response": []
+						},
+						{
+							"name": "2. Criar o cliente em rascunho (conta criada na app)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"if (pm.response.code === 403) { console.log(\"Token CSRF inválido ou expirado: corre outra vez o pedido 1.\"); }",
+											"const d = pm.response.json().d;",
+											"pm.collectionVariables.set(\"sap_bp_draft_uri\", d.__metadata.uri);",
+											"pm.collectionVariables.set(\"sap_bp_draft_uuid\", d.DraftUUID);",
+											"pm.test(\"DraftUUID recebido\", () => pm.expect(d.DraftUUID).to.be.a(\"string\").and.not.empty);",
+											"console.log(\"DraftUUID (o backend guarda-o no utilizador): \" + d.DraftUUID);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_url}}/sap/opu/odata/sap/MD_BUSINESSPARTNER_SRV/C_BusinessPartner",
+									"host": [
+										"{{sap_url}}"
+									],
+									"path": [
+										"sap",
+										"opu",
+										"odata",
+										"sap",
+										"MD_BUSINESSPARTNER_SRV",
+										"C_BusinessPartner"
+									]
+								},
+								"description": "Igual ao 1.º passo do fluxo n8n \"cliente-registado\": cria o Business Partner pessoa (categoria 1) em rascunho. O DraftUUID devolvido é o que o backend guarda em utilizador.sap_draft_uuid.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"BusinessPartnerCategory\": \"1\",\n  \"FirstName\": \"Cliente\",\n  \"LastName\": \"Postman {{$timestamp}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "3. Juntar o NIF (categoria PT0)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"pm.test(\"NIF PT0 gravado\", () => pm.expect(pm.response.json().d.BPTaxNumber).to.eql(\"999999990\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BusinessPartnerTaxNumber",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BusinessPartnerTaxNumber"
+									]
+								},
+								"description": "PT0 (\"Portugal: VAT Registration Number\") é a única categoria de NIF português no s20. NIF fictício 999999990 (consumidor final).",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"BPTaxTypeForEdit\": \"PT0\",\n  \"BPTaxNumber\": \"999999990\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "4. Juntar o email",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"const d = pm.response.json().d;",
+											"pm.collectionVariables.set(\"sap_bp_email_uri\", d.__metadata.uri);",
+											"pm.test(\"Email gravado\", () => pm.expect(d.EmailAddress).to.eql(\"cliente.postman@drivenow.test\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BPAddressIndependentEmail",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BPAddressIndependentEmail"
+									]
+								},
+								"description": "Email independente da morada (to_BPAddressIndependentEmail). Guarda o endereço deste email em sap_bp_email_uri para o pedido 7.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"EmailAddress\": \"cliente.postman@drivenow.test\",\n  \"IsDefaultEmailAddress\": true\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "5. Juntar o telemóvel",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+											"pm.test(\"Telemóvel gravado\", () => pm.expect(pm.response.json().d.MobilePhoneNumber).to.eql(\"912345678\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}/to_BPAddressIndependentMobile",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"path": [
+										"to_BPAddressIndependentMobile"
+									]
+								},
+								"description": "Telemóvel independente da morada (to_BPAddressIndependentMobile).",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"MobilePhoneCountry\": \"PT\",\n  \"MobilePhoneNumber\": \"912345678\",\n  \"IsDefaultPhoneNumber\": true\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "6. Alterar o nome (perfil alterado na app)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									]
+								},
+								"description": "Igual ao fluxo n8n \"cliente-atualizado\": PATCH no próprio rascunho quando o utilizador muda o nome no Perfil.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"FirstName\": \"Cliente Alterado\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "7. Alterar o email (PATCH)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_email_uri}}",
+									"host": [
+										"{{sap_bp_email_uri}}"
+									]
+								},
+								"description": "PATCH no email que já existe (endereço guardado no pedido 4). O fluxo n8n faz o mesmo para o NIF e o telemóvel; se não existirem, cria-os com POST.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"EmailAddress\": \"cliente.alterado@drivenow.test\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "8. Ler o rascunho com NIF, email e telemóvel",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+											"const d = pm.response.json().d;",
+											"pm.test(\"Nome alterado\", () => pm.expect(d.FirstName).to.eql(\"Cliente Alterado\"));",
+											"pm.test(\"NIF 999999990\", () => pm.expect(d.to_BusinessPartnerTaxNumber.results.map(t => t.BPTaxNumber)).to.include(\"999999990\"));",
+											"pm.test(\"Email alterado\", () => pm.expect(d.to_BPAddressIndependentEmail.results.map(e => e.EmailAddress)).to.include(\"cliente.alterado@drivenow.test\"));",
+											"pm.test(\"Telemóvel 912345678\", () => pm.expect(d.to_BPAddressIndependentMobile.results.map(m => m.MobilePhoneNumber)).to.include(\"912345678\"));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}?$expand=to_BusinessPartnerTaxNumber,to_BPAddressIndependentEmail,to_BPAddressIndependentMobile&$format=json",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"query": [
+										{
+											"key": "$expand",
+											"value": "to_BusinessPartnerTaxNumber,to_BPAddressIndependentEmail,to_BPAddressIndependentMobile"
+										},
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Lê o rascunho com os dados associados ($expand). É o que o fluxo \"cliente-atualizado\" faz antes de decidir entre PATCH e POST."
+							},
+							"response": []
+						},
+						{
+							"name": "9. Descartar o rascunho (conta apagada na app)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									},
+									{
+										"key": "X-CSRF-Token",
+										"value": "{{sap_csrf_token}}",
+										"type": "text"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									]
+								},
+								"description": "Igual ao fluxo n8n \"cliente-apagado\": quando o utilizador apaga a conta (DELETE /api/me), o rascunho é descartado."
+							},
+							"response": []
+						},
+						{
+							"name": "10. Confirmar que o rascunho já não existe (404)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"HTTP 404: o rascunho foi descartado\", () => pm.response.to.have.status(404));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "sap-client",
+										"value": "{{sap_client}}",
+										"type": "text"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{sap_bp_draft_uri}}?$format=json",
+									"host": [
+										"{{sap_bp_draft_uri}}"
+									],
+									"query": [
+										{
+											"key": "$format",
+											"value": "json"
+										}
+									]
+								},
+								"description": "Sem $expand, um rascunho descartado dá 404. (Com $expand, o s20 pode devolver um registo vazio.)"
+							},
+							"response": []
+						}
+					]
 				}
 			],
 			"description": "Servidor SAP s20 da universidade (cliente 305). Autenticação Basic com o utilizador LEARN-### de cada um.",
@@ -4678,6 +5243,10 @@
 			"key": "moloni_internal_document_id",
 			"value": "",
 			"type": "string"
+		},
+		{
+			"key": "sap_bp_email_uri",
+			"value": ""
 		}
 	]
 }
