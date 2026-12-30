@@ -32,40 +32,42 @@ fork
   :Conta criada, pode reservar;
 fork again
   |Backend|
-  :Enviar evento "cliente registado"\n(webhook para o n8n);
+  :Enviar evento "cliente registado"\n(webhook para o n8n, em segundo plano);
   |n8n|
-  fork
-    |SAP|
-    :Obter CSRF token;
-    :Criar Business Partner em rascunho\n(MD_BUSINESSPARTNER_SRV);
-    :Adicionar papel de cliente (FLCU01)\ne morada;
-    note right
-      A ativação do cliente está bloqueada
-      pela configuração do s20
-      (CHECK_TABLE_MISSING): fica em rascunho.
-    end note
-  fork again
-    |Moloni|
-    :Procurar cliente pelo NIF;
-    note right
-      **Em pausa:** o Moloni aguarda o registo
-      da série na AT (a tratar pelo regente).
-      Por agora, o fluxo cria só o cliente no SAP.
-    end note
-    if (Já existe?) then (não)
-      :Criar cliente\n(nome, NIF, email);
-    else (sim)
-    endif
-  end fork
+  :Obter token CSRF do SAP;
+  |SAP|
+  :Criar Business Partner em rascunho\n(MD_BUSINESSPARTNER_SRV: nome e apelido);
+  :Juntar NIF (categoria PT0),\nemail e telemóvel;
+  note right
+    Passos opcionais: se um falhar,
+    o rascunho continua a ser criado.
+  end note
+  :Adicionar papel de cliente (FLCU01)\ne morada;
+  note right
+    A ativação do cliente está bloqueada
+    pela configuração do s20
+    (CHECK_TABLE_MISSING): fica em rascunho.
+  end note
   |n8n|
-  if (Ambos criados?) then (sim)
-    :Enviar IDs do SAP e do Moloni\nao backend;
-    |Backend|
-    :Guardar IDs do SAP e do Moloni;
-  else (não)
-    |n8n|
-    :Registar erro e tentar de novo\nmais tarde (ramo de erro);
+  :Responder ao backend com o DraftUUID;
+  |Backend|
+  :Guardar o DraftUUID no utilizador\n(o perfil e o apagar da conta chegam\nao mesmo rascunho, diagrama 8);
+fork again
+  |Backend|
+  :Garantir o cliente no Moloni\n(em segundo plano);
+  |Moloni|
+  :Procurar cliente pelo NIF\n(customers/getByVat);
+  if (Já existe?) then (não)
+    :Criar cliente\n(nome, NIF, email, telefone);
+  else (sim)
+    :Usar o cliente existente;
   endif
+  |Backend|
+  :Guardar o ID do cliente no Moloni;
+  note right
+    Se o Moloni falhar, o cliente
+    é criado na primeira fatura (diagrama 3).
+  end note
 end fork
 
 stop

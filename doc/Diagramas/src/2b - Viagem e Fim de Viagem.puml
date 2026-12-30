@@ -18,7 +18,7 @@ if (Cancelar reserva?) then (não)
   |Backend|
   :Guardar relato de início\nassociado à viagem;
   if (Dano reportado?) then (sim)
-    :Iniciar processo de danos (diagrama 4)\n(responsável: condutor anterior);
+    :Iniciar processo de danos (diagrama 4a)\n(responsável: condutor anterior);
   endif
 
   |Cliente|
@@ -39,7 +39,7 @@ if (Cancelar reserva?) then (não)
   :Guardar relato de fim,\nlocalização final e km finais;
   :Calcular km da viagem\n(km finais - km iniciais);
   if (Dano reportado?) then (sim)
-    :Iniciar processo de danos (diagrama 4)\n(responsável: o próprio cliente);
+    :Iniciar processo de danos (diagrama 4a)\n(responsável: o próprio cliente);
   endif
 
   fork
@@ -56,8 +56,12 @@ if (Cancelar reserva?) then (não)
     :Pedir atualização da quilometragem;
     |Odoo|
     :Atualizar quilometragem do carro;
-    |n8n|
-    if (Km do carro ≥ km da próxima revisão?) then (sim)
+    note right
+      Se o n8n não responder, o backend
+      atualiza a quilometragem diretamente.
+    end note
+    |Backend|
+    if (Km do painel ≥ km da próxima revisão?) then (sim)
       :Iniciar revisão por km (diagrama 6)\n(o carro fica bloqueado);
     else (não)
     endif

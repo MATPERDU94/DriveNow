@@ -44,7 +44,7 @@ A documentação foi revista para a arquitetura v3, com as alterações da PL de
 | Funcionamento da DriveNow (não técnico) | Feito (atualizado a 20/11) | `doc/Funcionamento_DriveNow.md` |
 | Requisitos | Feito (atualizado a 20/11) | `doc/Requisitos.md` |
 | Diagrama de arquitetura v3 | Feito | `doc/Arquitetura/Arquitetura DriveNow V3.png` (e código) |
-| Diagramas de atividade v3: 1 Registo, 2a Procurar e reservar, 2b Viagem e fim, 3 Pagamento e faturação, 4a Danos (registo e cobrança), 4b Danos (reparação), 5 Documentação, 6 Revisões por km, 7 Armazém e compras | Feito | `doc/Diagramas/` (`.png` e `src/`); versões antigas em `old version/` |
+| Diagramas de atividade v3: 1 Registo, 2a Procurar e reservar, 2b Viagem e fim, 3 Pagamento e faturação, 4a Danos (registo e cobrança), 4b Danos (reparação), 5 Documentação, 6 Revisões por km, 7 Armazém e compras, 8 Perfil e apagar conta | Feito | `doc/Diagramas/` (`.png` e `src/`); versões antigas em `old version/` |
 | Oficina, revisões e peças | Feito | `doc/Oficina, revisões e peças.md` |
 | Mockups | Por rever | `doc/Mockups/`; falta juntar o preço por km, os km e o trajeto |
 | Diário de bordo e atas | Em curso | `doc/Diario_de_bordo.md` (falta 17 a 20/11) e `doc/Atas/` (falta a de 18/11) |
@@ -149,7 +149,7 @@ A entrega mantém-se: relatório técnico, vídeo de demonstração e apresenta�
 
 - **Relatório técnico:**
   - caracterização e arquitetura v3;
-  - diagramas 1 a 7 e o funcionamento não técnico;
+  - diagramas 1 a 8 e o funcionamento não técnico;
   - requisitos e testes (Postman e scripts);
   - decisões: Odoo para a frota e a oficina, React, Moloni em pausa, cartões fictícios, revisões a cada 15 000 km.
 - **Vídeo:** um percurso completo na aplicação, com o Odoo e o SAP a mostrar o resultado:

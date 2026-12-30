@@ -1,0 +1,82 @@
+@startuml 8 - Perfil e Apagar Conta
+title DriveNow - 8. Alterar o perfil e apagar a conta (v3)
+
+|Cliente|
+|App (React)|
+|Backend|
+|n8n|
+|SAP|
+|Moloni|
+
+|Cliente|
+start
+:**Parte 1 - Alterar os dados**\nNo ecrã Perfil, alterar nome, email,\nNIF ou telemóvel e guardar;
+repeat
+  |App (React)|
+  :Enviar os dados novos\n(PUT /api/me);
+  |Backend|
+  :Validar (email único, NIF com\ndígito de controlo, telemóvel);
+  backward:Mostrar o erro\ne corrigir os dados;
+repeat while (Dados válidos?) is (não) not (sim)
+|Backend|
+:Guardar os dados novos;
+fork
+  |App (React)|
+  :Mostrar "Dados guardados.";
+fork again
+  |Backend|
+  :Atualizar o cliente no Moloni\n(em segundo plano, depois de gravar);
+  |Moloni|
+  if (Cliente "Consumidor final"\n(NIF 999999990)?) then (não)
+    :Atualizar nome, email e telefone\n(customers/update);
+  else (sim)
+    :Não alterar\n(cliente partilhado);
+  endif
+fork again
+  |Backend|
+  :Enviar evento "cliente atualizado"\ncom o DraftUUID (webhook para o n8n);
+  |n8n|
+  :Obter token CSRF do SAP;
+  |SAP|
+  :Atualizar nome e apelido\nno rascunho (PATCH);
+  :Devolver o NIF, o email\ne o telemóvel do rascunho;
+  |n8n|
+  :Comparar com os dados novos;
+  |SAP|
+  :Atualizar os que existem (PATCH)\ne criar os que faltam (POST);
+end fork
+stop
+
+|Cliente|
+start
+:**Parte 2 - Apagar a conta**\nNo ecrã Perfil, carregar em\n"Apagar conta" e confirmar;
+|App (React)|
+:Pedir para apagar a conta\n(DELETE /api/me);
+|Backend|
+if (Reserva ativa ou valor em dívida?) then (sim)
+  |App (React)|
+  :Mostrar o motivo\n(terminar a viagem ou\npagar a dívida primeiro);
+  stop
+else (não)
+endif
+|Backend|
+:Retirar os dados pessoais\n(nome, email, NIF, telemóvel e password);
+note right
+  As viagens ficam no histórico
+  e os documentos no Moloni,
+  por serem de faturação.
+end note
+fork
+  |App (React)|
+  :Terminar a sessão e mostrar\n"A sua conta foi apagada.";
+fork again
+  |Backend|
+  :Enviar evento "cliente apagado"\ncom o DraftUUID (webhook para o n8n);
+  |n8n|
+  :Obter token CSRF do SAP;
+  |SAP|
+  :Descartar o rascunho do cliente\n(DELETE);
+end fork
+stop
+
+@enduml

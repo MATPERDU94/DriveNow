@@ -4,8 +4,6 @@ title DriveNow - 3. Pagamento e faturação (v3)
 |Cliente|
 |App (React)|
 |Backend|
-|n8n|
-|SAP|
 |Moloni|
 
 |Backend|
@@ -33,38 +31,28 @@ fork
   :Mostrar resumo da viagem\n(trajeto no mapa, minutos, km,\ntaxa de entrada, valor do tempo, valor dos km,\npenalizações, valor sem IVA, IVA 23%, total\ne meio de pagamento);
 fork again
   |Backend|
-  :Enviar evento "viagem paga"\n(webhook para o n8n);
-
-  |n8n|
-  :Receber dados da viagem e do cliente;
-
-  |SAP|
-  :Registar venda\n(serviço a confirmar com o docente);
-
   repeat
+    :Emitir o documento da viagem\n(em segundo plano, depois do pagamento);
     |Moloni|
-    :Obter token e garantir o cliente;
-    :Emitir fatura-recibo\n(linhas: taxa de entrada, tempo, km\ne penalizações);
-    |n8n|
-    :Verificar resposta do Moloni;
-    backward:Ramo de erro: marcar "pendente de faturação"\ne tentar de novo mais tarde;
-  repeat while (Fatura emitida?) is (não) not (sim)
-
-  |n8n|
-  :Enviar ID e estado da fatura ao backend;
+    :Garantir o cliente\n(procurar pelo NIF ou criar);
+    :Criar o documento com uma linha por artigo\n(DN-TAXA, DN-MIN, DN-KM e DN-DANO;\npreço sem IVA + IVA 23%) e finalizá-lo;
+    note right
+      Tipo de documento, empresa e série
+      são configuráveis (MOLONI_TIPO_DOCUMENTO):
+      **documento interno** na empresa DriveNow
+      (sem valor fiscal: a série não foi comunicada
+      à AT) ou fatura-recibo na empresa de demonstração.
+    end note
+    :Devolver a série e o número (ex.: M/3)\ne o link do PDF;
+    |Backend|
+    backward:Guardar o erro na reserva (estado "Erro");\na app mostra o erro e o botão "Tentar agora";
+  repeat while (Documento emitido?) is (não) not (sim)
   |Backend|
-  :Guardar fatura na reserva\n(ecrã "Viagens e faturas");
-
-  |n8n|
-  if (Fatura finalizada?) then (sim)
-    |Moloni|
-    :Disponibilizar PDF da fatura;
-    |n8n|
-    :Enviar fatura por email;
-    |Cliente|
-    :Receber fatura;
-  else (não, rascunho)
-  endif
+  :Guardar na reserva o tipo, a série e o número\ndo documento e o link do PDF;
+  |App (React)|
+  :Mostrar "Documento interno M/3"\ne "Descarregar PDF"\n(resumo e ecrã "Viagens e faturas");
+  |Cliente|
+  :Descarregar o PDF do Moloni;
 end fork
 
 stop

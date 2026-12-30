@@ -9,9 +9,9 @@ title DriveNow - 5. Documentação dos carros (v3)
 
 |n8n|
 start
-:Fluxo agendado (todos os dias)\nler a validade dos documentos;
+:Fluxo agendado (todos os dias às 8h):\nler a validade dos documentos;
 |Odoo|
-:Devolver os documentos de cada viatura\n(seguro, inspeção periódica, IUC);
+:Devolver os documentos que caducam\nnos próximos 30 dias ou já caducaram\n(seguro, inspeção periódica, IUC);
 note right
   Os documentos ficam no Odoo
   como contratos da viatura
@@ -20,17 +20,13 @@ note right
   no diagrama 6.
 end note
 |n8n|
-if (Algum documento expira\nnos próximos 30 dias?) then (sim)
-  :Enviar alerta ao gestor de frota\n(email com a viatura e o documento);
+if (Há documentos nessa lista?) then (sim)
+  :Para cada documento, publicar um alerta\nna ficha da viatura no Odoo:\n"Aviso: … caduca em …" ou\n"URGENTE: … caducou em …";
 else (não)
-endif
-|n8n|
-if (Algum documento já expirou?) then (sim)
-  :Registar no log e alertar\no gestor de frota (urgente);
-else (não)
+  stop
 endif
 |Gestor de frota|
-:Ver os documentos caducados ou a caducar\n(Frota → Contratos, filtrados por data);
+:Ver o alerta no histórico da viatura\ne os documentos em Frota → Contratos;
 :Renovar o documento;
 |Odoo|
 :Atualizar a data de validade;
