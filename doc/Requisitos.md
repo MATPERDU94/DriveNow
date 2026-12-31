@@ -31,7 +31,7 @@ O estado refere-se ao backend, às integrações e à aplicação React, testado
 | RF17 | Ecrãs da aplicação em React, conforme os mockups: entrar, criar conta, mapa, confirmação, viagem, viagem terminada, viagens e faturas, perfil | Implementado |
 | RF18 | Trajeto da viagem: no resumo, o percurso pelas ruas entre onde o carro estava na reserva e onde o cliente o deixou (simulado, sem seguir o carro por GPS); linha reta se o serviço de rotas não responder | Implementado |
 | RF19 | Revisões por km: todos os carros vão à oficina a cada 15 000 km; ao chegar aos km da revisão, o carro sai do mapa ("Revisão por fazer") e é criada uma ordem de revisão no Odoo; ao concluí-la, a próxima revisão passa para os km atuais + 15 000; o gestor vê no Odoo os carros a menos de 1 000 km da revisão | Implementado |
-| RF20 | Oficina DriveNow e stock de peças no Odoo (Inventário e Compras): 11 peças com stock mínimo e máximo; entradas por compras a fornecedores; saídas nas revisões e reparações; proposta de compra quando o stock desce abaixo do mínimo | Por fazer |
+| RF20 | Oficina DriveNow e stock de peças no Odoo (Inventário e Compras): 11 peças com stock mínimo e máximo; entradas por compras a fornecedores; saídas nas revisões e reparações; proposta de compra quando o stock desce abaixo do mínimo | Implementado (módulo `drivenow_oficina`: peças usadas nas ordens, saída automática ao concluir, compra automática, receção e fatura do fornecedor) |
 
 RF12: a fatura fica "Pendente" na aplicação até o Moloni voltar. RF15: as faturas dependem do RF12.
 
@@ -52,7 +52,7 @@ Cada tipo de dado tem um sistema de referência, e o n8n leva os eventos do back
 | RI09 | A aplicação React fala com o backend pela API REST (JSON), com o token no cabeçalho | Implementado |
 | RI10 | Fim da viagem → pedir o percurso ao serviço de rotas (OSRM) e guardá-lo | Implementado |
 | RI11 | Viagem terminada → verificar a revisão por km, avisar a 1 000 km e criar a ordem de revisão no Odoo, pelo n8n (diagrama 6) | Parcial |
-| RI12 | Stock abaixo do mínimo → proposta de compra no Odoo e alerta ao gestor, pelo n8n (diagrama 7) | Por fazer |
+| RI12 | Stock abaixo do mínimo → proposta de compra no Odoo e alerta ao gestor, pelo n8n (diagrama 7) | Implementado (pedido de cotação automático no Odoo; fluxo n8n "Alerta de stock" com alerta na ficha da peça) |
 
 RI01: o cliente fica em rascunho, porque a ativação falha por uma configuração em falta no s20. RI02: não há serviço de vendas ativo no s20. RI03: falta registar a série na AT. RI05 e RI06: sem o n8n, o backend grava os km e os danos diretamente no Odoo. RI11: sem o n8n, é o backend que cria a ordem de revisão; falta o fluxo do n8n e o aviso a 1 000 km.
 

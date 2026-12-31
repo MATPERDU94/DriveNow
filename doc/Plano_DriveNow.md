@@ -4,7 +4,7 @@
 
 ## Ponto de situação
 
-A aplicação está feita em React e ligada ao backend. Odoo, backend e n8n estão testados de ponta a ponta. Depois da PL de 18/11 juntaram-se o preço por km, o trajeto da viagem e as revisões por km, já feitos. Faltam a oficina com stock de peças no Odoo, os fluxos novos do n8n, a fatura no Moloni (à espera da AT) e a ativação do cliente no SAP.
+A aplicação está feita em React e ligada ao backend. Odoo, backend e n8n estão testados de ponta a ponta. Depois da PL de 18/11 juntaram-se o preço por km, o trajeto da viagem e as revisões por km, já feitos. A oficina com stock de peças no Odoo e os fluxos novos do n8n ficaram feitos em dezembro. Faltam a fatura no Moloni (à espera da AT) e a ativação do cliente no SAP.
 
 **Reunião de 11/11 com o docente**
 
@@ -89,7 +89,7 @@ O SAP aceita criar clientes pela API em rascunho, com papel e morada, mas a ativ
 
 ## Passo 5 — Implementação
 
-A app, o backend, o Odoo e o n8n estão feitos e testados, com scripts de teste no repositório. Faltam a oficina com stock, os fluxos novos do n8n, a fatura no Moloni e a ativação do cliente no SAP.
+A app, o backend, o Odoo e o n8n estão feitos e testados, com scripts de teste no repositório. Faltam a fatura no Moloni e a ativação do cliente no SAP.
 
 | Parte | Estado | Detalhe |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ A app, o backend, o Odoo e o n8n estão feitos e testados, com scripts de teste 
 | Odoo: módulo de danos | Feito | 16 tipos de dano com custo e gravidade; alguns imobilizam o carro |
 | Odoo: documentos dos carros (diagrama 5) | Feito | Seguro, inspeção e IUC dos 30 carros (`scripts/odoo_documentos.py`) |
 | Odoo: revisões por km (diagrama 6) | Feito | Km da próxima revisão em cada carro (a cada 15 000 km); menu Frota → Revisões; ao concluir uma ordem de revisão, a próxima passa para +15 000 km |
-| Odoo: Inventário e Compras (diagrama 7) | Por fazer | Armazém "Oficina DriveNow", 11 peças com mínimo e máximo, 2 fornecedores, saídas nas revisões e reparações |
+| Odoo: Inventário e Compras (diagrama 7) | Feito | Módulo `drivenow_oficina`: armazém "Oficina DriveNow", 11 peças com mínimo e máximo, 2 fornecedores; separador "Peças usadas" nas ordens de revisão e de reparação, com a saída automática ao concluir; compra automática abaixo do mínimo, receção e fatura do fornecedor; alerta de stock pelo n8n |
 | Backend: contas e login | Feito | Cada cliente só vê as suas reservas |
 | Backend: mapa de carros próximos | Feito | Esconde carros reservados, em reparação, com revisão por fazer ou com documentos caducados |
 | Backend: reserva, viagem e preço | Feito | Temporizador, cancelamento, preços e km iniciais guardados na reserva; km do painel obrigatórios no fim; preço com km |
@@ -134,7 +134,7 @@ Os responsáveis são uma proposta; ajustar à vontade.
 
 | # | Tarefa | Responsável (proposta) | Estado |
 | --- | --- | --- | --- |
-| 1 | Oficina e stock no Odoo: instalar Inventário e Compras; armazém, 11 peças, 2 fornecedores, mínimo e máximo (por script) | Mateus | Por fazer |
+| 1 | Oficina e stock no Odoo: instalar Inventário e Compras; armazém, 11 peças, 2 fornecedores, mínimo e máximo; peças usadas nas ordens | Mateus | Feito |
 | 2 | n8n no portátil; fluxo viagem terminada com a verificação das revisões e o aviso a 1 000 km; alerta de stock mínimo | Membro 1 | Por fazer |
 | 3 | Documento "o que cada sistema faz" para a PL | Membro 2 | Por fazer |
 | 4 | Mockups com o preço por km, os km e o trajeto | Membro 3 | Por fazer |

@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_peca_usada_fleet_user,drivenow.peca.usada frota,model_drivenow_peca_usada,fleet.fleet_group_user,1,1,1,1
+access_peca_usada_stock_user,drivenow.peca.usada inventario,model_drivenow_peca_usada,stock.group_stock_user,1,0,0,0

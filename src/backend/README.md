@@ -183,7 +183,8 @@ Com `N8N_URL` no `.env`, o backend envia os eventos ao n8n (`POST {N8N_URL}/webh
 - **cliente-atualizado** (perfil alterado): PATCH ao nome do rascunho e atualização do NIF, email e telemóvel;
 - **cliente-apagado** (`DELETE /api/me`): descarta o rascunho no SAP;
 - **viagem-terminada** (km no Odoo), **dano-reportado** (dano no Odoo, devolve o id) e, todos os dias às 8h,
-  **Documentos dos carros** (alerta no Odoo).
+  **Documentos dos carros** (alerta na ficha do carro no Odoo) e **Alerta de stock** (peças da oficina abaixo do mínimo:
+  alerta na ficha da peça no Odoo; para verificar já, abrir http://localhost:5678/webhook/verificar-stock).
 
 O s20 não deixa ativar o cliente (falta a tabela das moradas com datas), por isso o ciclo de vida é todo sobre o rascunho.
 Se o n8n não responder, o backend faz diretamente a parte do Odoo (o SAP fica de fora).
@@ -191,7 +192,7 @@ Se o n8n não responder, o backend faz diretamente a parte do Odoo (o SAP fica d
 Primeira vez: `cd infra/n8n && docker compose up -d`, abrir http://localhost:5678, criar a conta de dono e a credencial
 **"SAP s20"** (Create → Credential → Basic Auth, com o utilizador e a password do SAP). Depois, na raiz do repositório:
 
-- `./n8n.sh importar`: cria a credencial "Odoo DriveNow" com a `ODOO_API_KEY` do `.env` (sem a mostrar), importa e ativa os 4
+- `./n8n.sh importar`: cria a credencial "Odoo DriveNow" com a `ODOO_API_KEY` do `.env` (sem a mostrar), importa e ativa os 7
   fluxos de `infra/n8n/workflows` ligados às credenciais e à base `ODOO_DB`, põe `N8N_URL` no `.env` e reinicia o backend.
   Pode correr-se outra vez sem duplicar nada (por exemplo, depois de uma chave nova do Odoo).
 - `./n8n.sh`: mostra se o n8n está a correr, os fluxos ativos e o `N8N_URL` do backend.

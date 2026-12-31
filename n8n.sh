@@ -30,6 +30,14 @@ n8n_cli() { dc exec -T n8n n8n "$@"; }
 valor() { grep -m1 "^$1=" "$ENV" | cut -d= -f2- | tr -d '\r' || true; }
 pronto() { [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5678/healthz)" = 200 ]; }
 
+# Liga o n8n se estiver desligado e espera que responda (demora uns 10 a 30 segundos a arrancar).
+garantir_n8n() {
+  pronto && return 0
+  echo "A ligar o n8n e a esperar que responda..."
+  dc up -d > /dev/null 2>&1 || { echo "Não consegui ligar o n8n: cd infra/n8n && docker compose up -d" >&2; exit 1; }
+  esperar
+}
+
 esperar() {
   for _ in $(seq 1 40); do
     pronto && return 0
@@ -40,12 +48,12 @@ esperar() {
 }
 
 # Ids fixos com que o "importar" grava os fluxos.
-IDS="DriveNowCliente1 DriveNowClienteA DriveNowClienteX DriveNowDano0001 DriveNowDocs0001 DriveNowViagem01"
+IDS="DriveNowCliente1 DriveNowClienteA DriveNowClienteX DriveNowDano0001 DriveNowDocs0001 DriveNowStock001 DriveNowViagem01"
 
 # n8n 2.x: publish:workflow, um fluxo de cada vez (o update:workflow --all deixou de ativar);
 # n8n 1.x: update:workflow --active=true. O n8n só carrega os fluxos ativos depois de reiniciar.
 ativar() {
-  pronto || { echo "O n8n não está a correr: cd infra/n8n && docker compose up -d" >&2; exit 1; }
+  garantir_n8n
   local ok=0
   for id in $IDS; do
     if n8n_cli publish:workflow --id="$id" > /dev/null 2>&1 \
@@ -80,7 +88,7 @@ estado() {
 
 importar() {
   [ -f "$ENV" ] || { echo "Falta o ficheiro src/backend/.env." >&2; exit 1; }
-  pronto || { echo "O n8n não está a correr: cd infra/n8n && docker compose up -d" >&2; exit 1; }
+  garantir_n8n
   tmp="$(mktemp -d)"
   trap 'rm -rf "${tmp:-}"' EXIT
 
@@ -124,7 +132,8 @@ if len(sap) != 1:
 id_sap = sap[0]["id"]
 ids = {"cliente_registado": "DriveNowCliente1", "cliente_atualizado": "DriveNowClienteA",
        "cliente_apagado": "DriveNowClienteX", "dano_reportado": "DriveNowDano0001",
-       "documentos_carros": "DriveNowDocs0001", "viagem_terminada": "DriveNowViagem01"}
+       "documentos_carros": "DriveNowDocs0001", "alerta_stock": "DriveNowStock001",
+       "viagem_terminada": "DriveNowViagem01"}
 for f in sorted(glob.glob(origem + "/*.json")):
     nome = os.path.splitext(os.path.basename(f))[0]
     w = json.load(open(f, encoding="utf-8"))
@@ -171,7 +180,7 @@ EOF
 sap() {
   local utilizador="${1:-}"
   [ -n "$utilizador" ] || { echo "Uso: ./n8n.sh sap UTILIZADOR_DO_SAP (com a password copiada)" >&2; exit 1; }
-  pronto || { echo "O n8n não está a correr: cd infra/n8n && docker compose up -d" >&2; exit 1; }
+  garantir_n8n
   command -v powershell.exe > /dev/null || { echo "Não encontrei o powershell.exe (correr no Ubuntu do Windows)." >&2; exit 1; }
   SAP_PASS="$(powershell.exe -NoProfile -Command Get-Clipboard | tr -d '\r\n')"
   local n=${#SAP_PASS}

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Separador "Peças usadas" nas ordens da oficina (revisões e reparações de danos) e custo em peças de cada carro. -->
+<odoo>
+    <record id="view_servico_form_pecas" model="ir.ui.view">
+        <field name="name">drivenow.servico.form.pecas</field>
+        <field name="model">fleet.vehicle.log.services</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_log_services_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//widget[@name='web_ribbon']" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_ver_saida_pecas" type="object" class="oe_stat_button" icon="fa-truck"
+                            invisible="not picking_id" groups="stock.group_stock_user">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_text">Saída de peças</span>
+                            <span class="o_stat_value"><field name="picking_id" readonly="1" options="{'no_open': True}"/></span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//sheet/group" position="after">
+                <separator string="Peças usadas (armazém da oficina)"/>
+                <field name="peca_ids" nolabel="1" readonly="state == 'done'">
+                    <list editable="bottom">
+                        <field name="product_id" options="{'no_create': True}"/>
+                        <field name="quantity"/>
+                        <field name="uom_id"/>
+                        <field name="qty_available" decoration-danger="qty_available &lt; quantity"
+                               column_invisible="parent.state == 'done'"/>
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="custo" sum="Custo das peças"/>
+                    </list>
+                </field>
+                <div class="text-muted mb-3" invisible="picking_id or not peca_ids">
+                    Ao passar a ordem para "Concluído", estas peças saem sozinhas do armazém da oficina.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_servico_list_pecas" model="ir.ui.view">
+        <field name="name">drivenow.servico.list.pecas</field>
+        <field name="model">fleet.vehicle.log.services</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_log_services_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount']" position="after">
+                <field name="custo_pecas" optional="show" sum="Custo das peças"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_carro_form_custo_pecas" model="ir.ui.view">
+        <field name="name">drivenow.fleet.vehicle.form.custo.pecas</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="drivenow_danos.view_fleet_vehicle_form_revisao"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='service_status']" position="after">
+                <field name="custo_pecas_total"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

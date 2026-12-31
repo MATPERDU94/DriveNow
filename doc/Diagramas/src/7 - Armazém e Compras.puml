@@ -6,43 +6,50 @@ title DriveNow - 7. Armazém e compras de peças (v3)
 |n8n|
 |Fornecedor|
 
+|Gestor de frota e oficina|
+start
+:**Parte 1 - Saídas (consumos)**\nRevisão (diagrama 6) ou reparação\n(diagrama 4b) na oficina DriveNow;
+:Registar as peças gastas no separador\n"Peças usadas" da ordem;
+:Passar a ordem para "Concluído";
+|Odoo|
+if (Há peças suficientes\nno armazém da oficina?) then (não)
+  :Mostrar as peças que faltam;
+  note right
+    A ordem não fecha até as
+    peças chegarem (Parte 2).
+  end note
+  stop
+else (sim)
+endif
+:Criar e validar a SAÍDA do stock\n(OFI/CON, com a matrícula do carro);
+:Custo das peças passa para a ordem\ne para o "Custo em peças" do carro;
+if (Stock previsto abaixo do mínimo?) then (sim)
+  :Iniciar a compra de peças (Parte 2);
+else (não)
+endif
+stop
+
 |Odoo|
 start
-:**Parte 1 - Entradas (compras)**\nAgendador do Odoo (todos os dias)\nverifica o stock das peças;
+:**Parte 2 - Entradas (compras)**\nUma saída de peças ou o agendador diário\ndeixa uma peça abaixo do mínimo;
 note right
   Peças em stock (exemplos): pastilhas de travão,
   filtros do habitáculo, pneus, escovas,
   líquido de travões. Cada peça tem um stock
   mínimo e um máximo (regra de reaprovisionamento).
 end note
-if (Alguma peça abaixo do stock mínimo?) then (sim)
-  :Criar pedido de cotação ao fornecedor\n(Compras: peça, quantidade até ao máximo);
-  |n8n|
-  :Avisar o gestor\n(email com as peças em falta);
-  |Gestor de frota e oficina|
-  :Rever e confirmar o pedido de compra;
-  |Fornecedor|
-  :Enviar as peças;
-  |Gestor de frota e oficina|
-  :Receber as peças no armazém\ne conferir as quantidades;
-  |Odoo|
-  :Validar a receção\n(ENTRADA no stock);
-  :Registar a fatura do fornecedor;
-else (não)
-endif
-stop
-
+:Criar pedido de cotação ao fornecedor\n(Compras: peça, quantidade até ao máximo);
+|n8n|
+:Todos os dias às 8h: publicar um alerta\nna ficha de cada peça abaixo do mínimo\n(stock, mínimo e máximo);
 |Gestor de frota e oficina|
-start
-:**Parte 2 - Saídas (consumos)**\nRevisão (diagrama 6) ou reparação\n(diagrama 4b) na oficina DriveNow;
-:Retirar as peças do armazém;
+:Rever e confirmar o pedido de compra;
+|Fornecedor|
+:Enviar as peças;
+|Gestor de frota e oficina|
+:Receber as peças no armazém\ne conferir as quantidades;
 |Odoo|
-:Registar a SAÍDA do stock\n(peça, quantidade e carro onde foi usada);
-:Atualizar as quantidades em stock;
-if (Peça abaixo do stock mínimo?) then (sim)
-  :Fica para o agendador da Parte 1\n(novo pedido de compra);
-else (não)
-endif
+:Validar a receção\n(ENTRADA no stock);
+:Criar a fatura do fornecedor\n(botão "Criar fatura", IVA 23 %);
 stop
 
 @enduml

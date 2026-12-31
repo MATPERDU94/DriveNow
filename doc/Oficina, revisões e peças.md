@@ -14,7 +14,7 @@ Todos os carros são elétricos: não há trocas de óleo, de filtro de óleo ne
 
 Cada carro tem no Odoo os **km da próxima revisão**. Para começar, usa-se o múltiplo de 15 000 seguinte aos km atuais: um carro com 12 500 km fica com a revisão aos 15 000; um com 27 000 km, aos 30 000. Depois de cada revisão somam-se 15 000.
 
-- **Aviso:** quando faltam menos de 1 000 km, o n8n avisa a oficina de que a revisão está para breve.
+- **Aviso:** quando faltam menos de 1 000 km, o backend regista no seu registo que a revisão está para breve.
 - **Bloqueio:** quando os km chegam ao limite, o carro sai do mapa com o motivo "Revisão por fazer". Uma viagem em curso termina normalmente.
 - **Desbloqueio:** quando a oficina conclui o serviço "Revisão" no Odoo, o carro volta ao mapa.
 
@@ -91,8 +91,8 @@ Os pneus e as pastilhas mudam de referência conforme o modelo. No projeto usa-s
 
 As compras são automáticas a partir do stock mínimo e só precisam da confirmação do gestor de frota.
 
-1. **Encomenda:** todos os dias, o Odoo compara o stock com o mínimo de cada peça. Se ficar abaixo, cria um pedido de cotação ao fornecedor, com a quantidade que falta para chegar ao máximo.
-2. **Aviso:** o n8n envia ao gestor um email com as peças em falta.
+1. **Encomenda:** quando uma saída de peças deixa o stock previsto abaixo do mínimo (e, todos os dias, no agendador do Odoo), o Odoo cria um pedido de cotação ao fornecedor, com a quantidade que falta para chegar ao máximo.
+2. **Aviso:** todos os dias às 8h, o fluxo "Alerta de stock" do n8n publica um alerta na ficha de cada peça abaixo do mínimo, no Odoo, com o stock, o mínimo e o máximo.
 3. **Confirmação:** o gestor revê o pedido no Odoo e confirma-o, passando a pedido de compra.
 4. **Receção (entrada):** quando as peças chegam, o armazém confere as quantidades e valida a receção. O stock sobe.
 5. **Fatura do fornecedor:** fica registada no Odoo, ligada ao pedido de compra.
@@ -118,7 +118,9 @@ Tudo fica no mesmo Odoo Community da Frota, com duas apps gratuitas a mais: **In
 | Inventário → Tipos de operação | "Consumo na oficina" (OFI/CON/…), uma saída do armazém para o local "Consumo na oficina", com a matrícula do carro no documento de origem |
 | Contactos | Os dois fornecedores fictícios |
 | Frota → Tipos de serviço | O serviço "Revisão" |
-| Frota → Veículo | O campo novo "km da próxima revisão" (a acrescentar no módulo drivenow\_danos) |
+| Frota → Veículo | O campo "km da próxima revisão" (módulo `drivenow_danos`) e o "Custo em peças" do carro |
+| Frota → Revisões → Ordens de revisão e Frota → Danos → Registo de danos | O separador "Peças usadas": a oficina regista as peças gastas; ao passar a ordem para "Concluído", a saída OFI/CON/… é criada e validada sozinha, com a matrícula, e o custo das peças passa para o custo da ordem. Se não houver peças suficientes, a ordem não fecha e o Odoo diz quais faltam |
+| Compras → Pedido de compra | O botão "Criar fatura" (o Odoo 19 só tinha "Carregar conta", que pede o PDF do fornecedor) e o IVA de 23 % nas peças |
 
 O backend passa a tratar um serviço "Revisão" por concluir como trata hoje um dano que imobiliza o carro: o carro sai do mapa até o serviço ser concluído.
 
@@ -135,7 +137,7 @@ Próximos passos:
 - [x] Criar o armazém, as 11 peças, os fornecedores e as regras de mínimo e máximo (módulo `drivenow_oficina`)
 - [x] Acrescentar o campo "km da próxima revisão" e o serviço "Revisão" na Frota (módulo `drivenow_danos`)
 - [x] Pôr o backend a esconder do mapa os carros com revisão por fazer
-- [ ] Separador "Peças usadas" nas ordens de revisão e de reparação, com a saída do stock automática ao concluir
-- [ ] Fazer o fluxo do n8n que verifica a revisão no fim de cada viagem (hoje o backend fá-lo sem o n8n)
-- [ ] Fazer o alerta do n8n ao gestor quando há pedidos de cotação novos
+- [x] Separador "Peças usadas" nas ordens de revisão e de reparação, com a saída do stock automática ao concluir (módulo `drivenow_oficina` 19.0.1.1.0)
+- [x] Verificar a revisão no fim de cada viagem: fica no backend, com ou sem n8n (decisão de 29/12)
+- [x] Alerta do n8n ao gestor quando uma peça fica abaixo do mínimo (fluxo "Alerta de stock", todos os dias às 8h)
 - [ ] Testar uma revisão completa: bloqueio, saída de peças, nova compra e desbloqueio

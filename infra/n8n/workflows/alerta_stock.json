@@ -1,0 +1,170 @@
+{
+  "name": "DriveNow - Alerta de stock",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Todos os dias às 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "path": "verificar-stock",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "name": "Verificar agora (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "drivenow-verificar-stock"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8069/json/2/stock.warehouse.orderpoint/search_read",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "drivenow"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"domain\": [[\"product_id.categ_id.name\", \"=\", \"Peças da oficina\"]], \"fields\": [\"product_id\", \"product_tmpl_id\", \"product_min_qty\", \"product_max_qty\", \"qty_on_hand\", \"qty_forecast\"]}",
+        "options": {}
+      },
+      "name": "Regras de stock da oficina",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Só as peças com menos unidades em stock do que o mínimo da regra (diagrama 7).\nreturn $input.all()\n  .filter(i => Number(i.json.qty_on_hand) < Number(i.json.product_min_qty))\n  .map(i => ({ json: {\n    template_id: i.json.product_tmpl_id[0],\n    peca: i.json.product_id[1],\n    em_stock: i.json.qty_on_hand,\n    previsto: i.json.qty_forecast,\n    minimo: i.json.product_min_qty,\n    maximo: i.json.product_max_qty,\n  } }));"
+      },
+      "name": "Peças abaixo do mínimo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8069/json/2/product.template/message_post",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "drivenow"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"ids\": [{{ $json.template_id }}], \"body\": {{ JSON.stringify(\"Stock abaixo do mínimo: \" + $json.em_stock + \" em stock (mínimo \" + $json.minimo + \", máximo \" + $json.maximo + \"). Com os pedidos de compra em curso ficam previstas \" + $json.previsto + \". O Odoo cria sozinho o pedido de cotação ao fornecedor: confirme-o em Compras para as peças chegarem.\") }}, \"message_type\": \"comment\", \"subtype_xmlid\": \"mail.mt_note\"}",
+        "options": {}
+      },
+      "name": "Alertar o gestor no Odoo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Todos os dias às 8h": {
+      "main": [
+        [
+          {
+            "node": "Regras de stock da oficina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar agora (GET)": {
+      "main": [
+        [
+          {
+            "node": "Regras de stock da oficina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras de stock da oficina": {
+      "main": [
+        [
+          {
+            "node": "Peças abaixo do mínimo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Peças abaixo do mínimo": {
+      "main": [
+        [
+          {
+            "node": "Alertar o gestor no Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

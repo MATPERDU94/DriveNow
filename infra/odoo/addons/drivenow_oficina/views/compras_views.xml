@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No Odoo 19 o pedido de compra só tem "Carregar conta" (pede o PDF do fornecedor).
+     Este botão cria a fatura do fornecedor com o que já foi recebido, sem ficheiro. -->
+<odoo>
+    <record id="view_pedido_compra_form_fatura" model="ir.ui.view">
+        <field name="name">drivenow.purchase.order.form.fatura</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//widget[@name='purchase_file_uploader']" position="before">
+                <button name="action_create_invoice" type="object" string="Criar fatura" class="oe_highlight"
+                        invisible="state != 'purchase' or invoice_status != 'to invoice'"
+                        groups="account.group_account_invoice"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
