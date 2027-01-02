@@ -21,6 +21,8 @@ EMPRESA_DRIVENOW="${MOLONI_EMPRESA_DRIVENOW:-404033}"
 EMPRESA_DEMO=5
 
 cd "$(dirname "$0")/src/backend"
+# docker compose na raiz (docker-compose.yml com todos os contentores, projeto drivenow)
+dcr() { (cd ../.. && docker compose "$@"); }
 if [ ! -f .env ]; then
   echo "Falta o ficheiro src/backend/.env (copiar de .env.example e preencher)." >&2
   exit 1
@@ -58,12 +60,12 @@ definir() {
 
 limpar_clientes() {
   echo "A limpar a ligação dos utilizadores aos clientes do Moloni..."
-  docker compose up -d db >/dev/null
+  dcr up -d backend-db >/dev/null
   for _ in $(seq 1 20); do
-    docker compose exec -T db pg_isready -U drivenow -d drivenow >/dev/null 2>&1 && break
+    dcr exec -T backend-db pg_isready -U drivenow -d drivenow >/dev/null 2>&1 && break
     sleep 1
   done
-  if docker compose exec -T db psql -U drivenow -d drivenow -qtAc \
+  if dcr exec -T backend-db psql -U drivenow -d drivenow -qtAc \
       "UPDATE utilizador SET moloni_cliente_id = NULL;" >/dev/null 2>&1; then
     echo "Feito: cada cliente volta a ser criado no Moloni no próximo documento."
   else
@@ -73,7 +75,7 @@ limpar_clientes() {
 
 reiniciar() {
   echo "A reiniciar o backend..."
-  docker compose up -d --force-recreate api >/dev/null
+  dcr up -d --force-recreate api >/dev/null
   echo "Pronto. Espera uns 20 segundos e atualiza a app (F5)."
 }
 

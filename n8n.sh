@@ -15,17 +15,16 @@
 #   ./n8n.sh ativar     só ativa (publica) os fluxos já importados e reinicia o n8n
 #   ./n8n.sh            mostra o estado: n8n a correr, fluxos ativos e N8N_URL do backend
 #
-# Antes da primeira vez: cd infra/n8n && docker compose up -d, abrir http://localhost:5678, criar a conta de
+# Antes da primeira vez: python3 app.py (liga o n8n), abrir http://localhost:5678, criar a conta de
 # dono e a credencial "SAP s20". Sem o n8n, o backend fala diretamente com o Odoo (o SAP fica de fora).
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
-N8N_DIR="$RAIZ/infra/n8n"
 ENV="$RAIZ/src/backend/.env"
 URL_BACKEND="http://host.docker.internal:5678"
 ID_ODOO="DriveNowOdoo0001"
 
-dc() { (cd "$N8N_DIR" && docker compose "$@"); }
+dc() { (cd "$RAIZ" && docker compose "$@"); }  # docker-compose.yml da raiz (projeto drivenow)
 n8n_cli() { dc exec -T n8n n8n "$@"; }
 valor() { grep -m1 "^$1=" "$ENV" | cut -d= -f2- | tr -d '\r' || true; }
 pronto() { [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5678/healthz)" = 200 ]; }
@@ -34,7 +33,7 @@ pronto() { [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5678/hea
 garantir_n8n() {
   pronto && return 0
   echo "A ligar o n8n e a esperar que responda..."
-  dc up -d > /dev/null 2>&1 || { echo "Não consegui ligar o n8n: cd infra/n8n && docker compose up -d" >&2; exit 1; }
+  dc up -d n8n > /dev/null 2>&1 || { echo "Não consegui ligar o n8n: cd ~/drivenow && docker compose up -d n8n" >&2; exit 1; }
   esperar
 }
 
@@ -43,7 +42,7 @@ esperar() {
     pronto && return 0
     sleep 3
   done
-  echo "O n8n não respondeu em http://localhost:5678 (veja: cd infra/n8n && docker compose logs --tail=40 n8n)." >&2
+  echo "O n8n não respondeu em http://localhost:5678 (veja: cd ~/drivenow && docker compose logs --tail=40 n8n)." >&2
   exit 1
 }
 
@@ -81,7 +80,7 @@ estado() {
       fi
     done
   else
-    echo "n8n: desligado (cd infra/n8n && docker compose up -d)"
+    echo "n8n: desligado (cd ~/drivenow && docker compose up -d n8n)"
   fi
   echo "N8N_URL do backend: $(valor N8N_URL)"
 }
@@ -171,7 +170,7 @@ EOF
     echo "N8N_URL=$URL_BACKEND acrescentado ao src/backend/.env."
   fi
   echo "A reiniciar o backend (pode demorar 1 a 2 minutos)..."
-  (cd "$RAIZ/src/backend" && docker compose up -d --build --force-recreate api > /dev/null 2>&1)
+  dc up -d --build --force-recreate api > /dev/null 2>&1
   echo "Backend reiniciado."
   echo
   estado

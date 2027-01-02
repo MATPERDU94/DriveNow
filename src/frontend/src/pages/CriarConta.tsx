@@ -152,7 +152,7 @@ export default function CriarConta() {
               value={dados.email}
               onChange={(e) => setD('email', e.target.value)}
               erro={errosD.email}
-              ajuda="As faturas são enviadas para este email."
+              ajuda="É com este email que entra na app."
             />
             <Campo
               rotulo="Password"

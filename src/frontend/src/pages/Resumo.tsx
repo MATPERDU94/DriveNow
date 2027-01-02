@@ -251,8 +251,8 @@ export default function Resumo() {
           <>
             <FileClock size={30} />
             <div className="fatura__txt">
-              <b>A emitir a fatura-recibo...</b>
-              <span>Aparece aqui e no email assim que estiver pronta. Não precisa de esperar.</span>
+              <b>A emitir o documento no Moloni...</b>
+              <span>Aparece aqui assim que estiver pronto. Não precisa de esperar.</span>
             </div>
             {aEmitir && Date.now() - inicioPoll < 120000 ? <Spinner /> : null}
           </>

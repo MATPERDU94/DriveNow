@@ -150,18 +150,9 @@ public class FaturacaoService {
     }
 
     public void registarClienteSemFalhar(long utilizadorId) {
-        try {
-            Utilizador u = utilizadores.findById(utilizadorId).orElse(null);
-            if (u == null || u.getMoloniClienteId() != null) {
-                return;
-            }
-            synchronized (this) {
-                carregarConfiguracao();
-                garantirCliente(u);
-            }
-        } catch (RuntimeException e) {
-            log.warn("Cliente {} não criado no Moloni: {}", utilizadorId, e.getMessage());
-        }
+        // Cria o cliente no Moloni ou, se o NIF já lá existir (ex.: conta apagada e criada outra vez), usa esse
+        // cliente e acerta o nome, o email e o telefone com os da conta nova. Nunca altera o "Consumidor final".
+        atualizarClienteSemFalhar(utilizadorId);
     }
 
     /** Usado no fim da viagem: se a faturação falhar, a viagem termina na mesma. */

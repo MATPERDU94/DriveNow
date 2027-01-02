@@ -2,12 +2,13 @@
 """
 DriveNow: liga tudo com um só comando, dentro de ~/drivenow (no Ubuntu):
 
-  python3 app.py           -> liga o Docker, o Odoo, o backend e a app, e abre o browser
-  python3 app.py parar     -> desliga o backend e o Odoo (os dados ficam guardados)
+  python3 app.py           -> liga o Docker e o projeto "drivenow" (Odoo, n8n, backend e app) e abre o browser
+  python3 app.py parar     -> desliga tudo (os dados ficam guardados)
   python3 app.py estado    -> mostra o que está ligado
+  python3 app.py dev       -> para mexer no código da app: troca o contentor da app pelo Vite (npm run dev)
 
-Ordem: Docker -> Odoo -> backend -> app. Cada passo espera que o anterior responda.
-Para parar a app: Ctrl+C (o Odoo e o backend continuam ligados até "python3 app.py parar").
+Todos os contentores estão no docker-compose.yml da raiz (projeto "drivenow" no Docker Desktop).
+Depois de "python3 app.py" a janela pode fechar-se: tudo continua a correr no Docker.
 Só usa o Python que já vem no Ubuntu (não é preciso instalar nada).
 """
 import glob
@@ -22,11 +23,10 @@ import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-ODOO = RAIZ / "infra" / "odoo"
-BACKEND = RAIZ / "src" / "backend"
 FRONTEND = RAIZ / "src" / "frontend"
 
 URL_ODOO = "http://localhost:8069/web/login"
+URL_N8N = "http://localhost:5678/healthz"
 URL_BACKEND = "http://localhost:8080/api/viaturas"
 URL_APP = "http://localhost:5173"
 
@@ -72,8 +72,20 @@ def esperar(nome, pronto, segundos):
     return False
 
 
-def compose(pasta, *args):
-    return subprocess.run(["docker", "compose", *args], cwd=pasta).returncode == 0
+def compose(*args):
+    """docker compose na raiz do projeto (docker-compose.yml com todos os contentores)."""
+    return subprocess.run(["docker", "compose", *args], cwd=RAIZ).returncode == 0
+
+
+def projetos_antigos():
+    """Projetos Docker de antes (um por pasta) que ainda têm contentores."""
+    antigos = []
+    for p in ("odoo", "backend", "n8n"):
+        r = subprocess.run(["docker", "ps", "-aq", "--filter", f"label=com.docker.compose.project={p}"],
+                           capture_output=True, text=True)
+        if r.stdout.strip():
+            antigos.append(p)
+    return antigos
 
 
 def ligar_docker_desktop():
@@ -115,59 +127,71 @@ def abrir_quando_pronta():
         time.sleep(1)
 
 
+def docker_ligado():
+    if docker_pronto():
+        print("Docker pronto.")
+        return
+    if ligar_docker_desktop():
+        print("A abrir o Docker Desktop...")
+    else:
+        print("Abra o Docker Desktop no Windows (fico à espera).")
+    if not esperar("Docker", docker_pronto, 180):
+        sys.exit("O Docker não arrancou. Abra o Docker Desktop e corra outra vez: python3 app.py")
+
+
 def arrancar():
     print("=== DriveNow ===")
+    docker_ligado()
 
-    # 1. Docker
-    if not docker_pronto():
-        if ligar_docker_desktop():
-            print("A abrir o Docker Desktop...")
-        else:
-            print("Abra o Docker Desktop no Windows (fico à espera).")
-        if not esperar("Docker", docker_pronto, 180):
-            sys.exit("O Docker não arrancou. Abra o Docker Desktop e corra outra vez: python3 app.py")
-    else:
-        print("Docker pronto.")
+    antigos = projetos_antigos()
+    if antigos:
+        sys.exit("Ainda há contentores da organização antiga (" + ", ".join(antigos) + "). "
+                 "Corra uma vez: ./docker_migrar.sh")
 
-    # 2. Odoo (primeiro, porque o backend precisa dele)
-    if not compose(ODOO, "up", "-d"):
-        sys.exit("O Odoo não arrancou (veja a mensagem do docker compose acima).")
+    # Liga tudo (--build: se o código do backend ou da app mudou, compila outra vez; se não mudou, é rápido)
+    print("A ligar o projeto drivenow (Odoo, n8n, backend e app)...")
+    if not compose("up", "-d", "--build"):
+        sys.exit("O docker compose falhou (veja a mensagem acima; falta o src/backend/.env?).")
+
     if not esperar(f"Odoo ({URL_ODOO})", lambda: responde(URL_ODOO, so_200=True), 180):
-        sys.exit("Veja o Odoo com: cd ~/drivenow/infra/odoo && docker compose logs --tail=40 odoo")
-
-    # 3. Backend (--build: se o código mudou, compila outra vez; se não mudou, é rápido)
-    if not compose(BACKEND, "up", "-d", "--build"):
-        sys.exit("O backend não arrancou (veja a mensagem do docker compose acima; falta o src/backend/.env?).")
+        sys.exit("Veja o Odoo com: cd ~/drivenow && docker compose logs --tail=40 odoo")
+    if not esperar("n8n (http://localhost:5678)", lambda: responde(URL_N8N, so_200=True), 120):
+        print("Aviso: o n8n não respondeu (a app funciona, mas sem os fluxos do SAP e dos alertas). "
+              "Veja: cd ~/drivenow && docker compose logs --tail=40 n8n")
     if not esperar("Backend (http://localhost:8080)", lambda: responde(URL_BACKEND), 180):
-        sys.exit("Veja o backend com: cd ~/drivenow/src/backend && docker compose logs --tail=40 api")
+        sys.exit("Veja o backend com: cd ~/drivenow && docker compose logs --tail=40 api")
+    if not esperar(f"App ({URL_APP})", lambda: responde(URL_APP), 60):
+        sys.exit("Veja a app com: cd ~/drivenow && docker compose logs --tail=40 app")
 
-    # 4. App (frontend)
-    if responde(URL_APP):
-        print(f"A app já está ligada noutra janela: {URL_APP}")
-        abrir_browser()
-        return
+    abrir_browser()
+    print(f"\nDriveNow ligada: {URL_APP} (também nos outros PCs e no telemóvel, pelo IP deste PC).")
+    print("Pode fechar esta janela: tudo continua a correr no Docker. Para desligar: python3 app.py parar")
+
+
+def dev():
+    """Para mexer no código da app: para o contentor da app e corre o Vite (recarrega ao gravar)."""
+    docker_ligado()
+    compose("stop", "app")
     npm = encontrar_npm()
     if not (FRONTEND / "node_modules").is_dir():
         print("Primeira vez: a instalar as dependências da app (npm install)...")
         subprocess.run([npm, "install"], cwd=FRONTEND, check=True)
-    print(f"\nApp em {URL_APP} (abre sozinha no browser).")
-    print("Para parar a app: Ctrl+C. Para desligar também o Odoo e o backend: python3 app.py parar\n")
+    print(f"\nApp em modo de desenvolvimento em {URL_APP}. Ctrl+C para voltar ao contentor da app.\n")
     threading.Thread(target=abrir_quando_pronta, daemon=True).start()
     try:
         subprocess.run([npm, "run", "dev"], cwd=FRONTEND)
     except KeyboardInterrupt:
         pass
-    print("\nApp parada. O Odoo e o backend continuam ligados (python3 app.py parar para os desligar).")
+    print("\nA recompilar e a ligar outra vez o contentor da app...")
+    compose("up", "-d", "--build", "app")
 
 
 def parar():
     if not docker_pronto():
         print("O Docker está desligado: não há nada a desligar.")
         return
-    print("A desligar o backend...")
-    compose(BACKEND, "stop")
-    print("A desligar o Odoo...")
-    compose(ODOO, "stop")
+    print("A desligar a DriveNow...")
+    compose("stop")
     print("DriveNow desligada. Os dados ficam guardados.")
 
 
@@ -175,6 +199,7 @@ def estado():
     linhas = [
         ("Docker", docker_pronto()),
         (f"Odoo     {URL_ODOO}", responde(URL_ODOO, so_200=True)),
+        ("n8n      http://localhost:5678", responde(URL_N8N, so_200=True)),
         ("Backend  http://localhost:8080", responde(URL_BACKEND)),
         (f"App      {URL_APP}", responde(URL_APP)),
     ]
@@ -185,6 +210,6 @@ def estado():
 if __name__ == "__main__":
     acao = sys.argv[1] if len(sys.argv) > 1 else "arrancar"
     try:
-        {"arrancar": arrancar, "parar": parar, "estado": estado}.get(acao, lambda: print(__doc__))()
+        {"arrancar": arrancar, "parar": parar, "estado": estado, "dev": dev}.get(acao, lambda: print(__doc__))()
     except KeyboardInterrupt:
         sys.exit("\nCancelado.")

@@ -139,7 +139,7 @@ cliente() {
   else
     sql="select sap_draft_uuid, nome from utilizador where sap_draft_uuid is not null order by id desc limit 1"
   fi
-  [ -n "${linha:-}" ] || linha="$(cd "$raiz/src/backend" && docker compose exec -T db psql -U drivenow -d drivenow -tA -F '|' -c "$sql" 2>/dev/null | head -1)"
+  [ -n "${linha:-}" ] || linha="$(cd "$raiz" && docker compose exec -T backend-db psql -U drivenow -d drivenow -tA -F '|' -c "$sql" 2>/dev/null | head -1)"
   uuid="${linha%%|*}"; nome_app="${linha#*|}"
   [ -n "$uuid" ] || { echo "Não encontrei nenhuma conta com rascunho no SAP${email:+ para $email} (o n8n devolveu o DraftUUID?)." >&2; exit 1; }
   echo "Conta na app: $nome_app  |  DraftUUID: $uuid"

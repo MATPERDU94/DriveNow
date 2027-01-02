@@ -48,7 +48,7 @@ export default function Entrar() {
             O carro mais perto de si, <b>pago ao minuto.</b>
           </h1>
           <p className="auth__texto">
-            Encontre um carro no mapa, reserve em segundos e receba a fatura no email assim que terminar a viagem.
+            Encontre um carro no mapa, reserve em segundos e veja o documento da viagem na app assim que a terminar.
           </p>
         </div>
         <ul className="auth__tiles">

@@ -170,7 +170,7 @@ export default function Viagens() {
                           Ver rascunho
                         </button>
                       ) : r.estadoFatura === 'EMITIDA' ? (
-                        <span className="muted">Enviada por email</span>
+                        <span className="muted">Emitido, sem PDF</span>
                       ) : (
                         <span className="muted">A emitir...</span>
                       )}

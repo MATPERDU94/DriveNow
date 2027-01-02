@@ -218,7 +218,7 @@ export default function Perfil() {
             erro={erros.nome}
           />
           <Campo
-            rotulo="Email (recebe as faturas)"
+            rotulo="Email"
             type="email"
             autoComplete="email"
             value={dados.email}

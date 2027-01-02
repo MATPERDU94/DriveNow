@@ -1,0 +1,107 @@
+# DriveNow: todos os contentores num só projeto Docker, "drivenow".
+#
+#   python3 app.py             liga tudo (ou: docker compose up -d --build, aqui na raiz)
+#   python3 app.py parar       desliga tudo (os dados ficam guardados)
+#   docker compose ps          estado
+#   docker compose logs -f api logs de um serviço (odoo, api, n8n, app, ...)
+#
+# Os volumes são os que já existiam quando cada parte tinha o seu docker-compose (projetos "odoo", "backend"
+# e "n8n"): estão marcados como "external" para o Docker nunca criar um volume vazio por engano.
+# Nunca usar "docker compose down -v": o -v apaga as bases de dados.
+name: drivenow
+
+services:
+  # Odoo 19 (frota, danos, oficina) e a sua base de dados
+  odoo-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - odoo-db:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  odoo:
+    image: odoo:19
+    depends_on: [odoo-db]
+    ports:
+      - "8069:8069"
+    environment:
+      HOST: odoo-db
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./infra/odoo/addons:/mnt/extra-addons
+    restart: unless-stopped
+
+  # n8n (fluxos para o SAP e o Odoo)
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Lisbon
+      - TZ=Europe/Lisbon
+    volumes:
+      - n8n-data:/home/node/.n8n
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # Backend (Spring Boot) e a sua base de dados
+  backend-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: drivenow
+      POSTGRES_USER: drivenow
+      POSTGRES_PASSWORD: drivenow
+    ports:
+      - "5433:5432"
+    volumes:
+      - backend-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drivenow -d drivenow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./src/backend
+    depends_on:
+      backend-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    env_file: ./src/backend/.env
+    environment:
+      DB_URL: jdbc:postgresql://backend-db:5432/drivenow
+      DB_USER: drivenow
+      DB_PASSWORD: drivenow
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # App (React compilada, servida por nginx; /api vai para o backend)
+  app:
+    build: ./src/frontend
+    depends_on: [api]
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  odoo-db:
+    name: odoo_odoo-db
+    external: true
+  odoo-data:
+    name: odoo_odoo-data
+    external: true
+  n8n-data:
+    name: n8n_n8n_data
+    external: true
+  backend-db:
+    name: backend_backend-db
+    external: true

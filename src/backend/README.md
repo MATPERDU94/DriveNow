@@ -52,12 +52,12 @@ O `.env` não vai para o Git.
 
 ## 3. Arrancar
 
-O Odoo tem de estar a correr (`cd ~/drivenow/infra/odoo && docker compose up -d`).
+Todos os contentores (Odoo, n8n, backend, app) estão no `docker-compose.yml` da raiz, no projeto Docker `drivenow`.
 
 ```bash
-cd ~/drivenow/src/backend
-docker compose up -d --build
-docker compose logs -f api
+cd ~/drivenow
+python3 app.py                 # liga tudo e espera que cada parte responda
+docker compose logs -f api     # logs do backend
 ```
 
 Quando aparecer `Started DriveNowApplication`, a API está em **http://localhost:8080** (`Ctrl+C` sai dos logs).
@@ -189,7 +189,7 @@ Com `N8N_URL` no `.env`, o backend envia os eventos ao n8n (`POST {N8N_URL}/webh
 O s20 não deixa ativar o cliente (falta a tabela das moradas com datas), por isso o ciclo de vida é todo sobre o rascunho.
 Se o n8n não responder, o backend faz diretamente a parte do Odoo (o SAP fica de fora).
 
-Primeira vez: `cd infra/n8n && docker compose up -d`, abrir http://localhost:5678, criar a conta de dono e a credencial
+Primeira vez: `python3 app.py` (liga o n8n), abrir http://localhost:5678, criar a conta de dono e a credencial
 **"SAP s20"** (Create → Credential → Basic Auth, com o utilizador e a password do SAP). Depois, na raiz do repositório:
 
 - `./n8n.sh importar`: cria a credencial "Odoo DriveNow" com a `ODOO_API_KEY` do `.env` (sem a mostrar), importa e ativa os 7
@@ -259,9 +259,12 @@ Para cada dano assinalado num relato:
 
 ## Comandos úteis
 
-| Ação | Comando (em `~/drivenow/src/backend`) |
+| Ação | Comando (em `~/drivenow`) |
 |---|---|
-| Arrancar/recompilar | `docker compose up -d --build` |
+| Arrancar/recompilar tudo | `python3 app.py` (ou `docker compose up -d --build`) |
+| Recompilar só o backend | `docker compose up -d --build api` |
 | Logs | `docker compose logs -f api` |
-| Parar | `docker compose down` |
-| Apagar a BD do backend (recomeçar do zero) | `docker compose down -v` |
+| Parar tudo | `python3 app.py parar` (ou `docker compose stop`) |
+| Apagar a BD do backend (recomeçar do zero) | `docker compose stop api backend-db && docker compose rm -f backend-db && docker volume rm backend_backend-db && docker volume create backend_backend-db` |
+
+Nunca usar `docker compose down -v` na raiz: apagava também a base do Odoo e os fluxos do n8n.
