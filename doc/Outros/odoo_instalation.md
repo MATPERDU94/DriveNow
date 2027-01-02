@@ -6,7 +6,7 @@ Guia para pôr o Odoo do projeto DriveNow a funcionar numa máquina nova, com a 
 
 | Pasta / ficheiro | Conteúdo |
 |---|---|
-| `infra/odoo/docker-compose.yml` | Define os contentores do Odoo 19 e do PostgreSQL 16 |
+| `docker-compose.yml` (raiz) | Todos os contentores da DriveNow no projeto Docker `drivenow`: Odoo 19 (`odoo`) e o seu PostgreSQL 16 (`odoo-db`), n8n, backend e app |
 | `infra/odoo/addons/drivenow_danos/` | Módulo DriveNow: menu **Frota → Danos** (tabela de custos e registo de danos) |
 | `infra/odoo/backup/*.zip` | Backup completo da base de dados (frota, danos, utilizadores, imagens) |
 | `doc/CSV/` | `FROTA.csv` (base original) e ficheiros de importação para o Odoo |
@@ -47,13 +47,16 @@ git pull
 
 ## 3. Arrancar o Odoo
 
+Num PC novo, criar primeiro os volumes vazios (uma só vez): `cd ~/drivenow && ./docker_migrar.sh criar`.
+Num PC que já tinha a DriveNow com um docker-compose por pasta: `cd ~/drivenow && ./docker_migrar.sh` (mantém os dados).
+
 ```bash
-cd ~/drivenow/infra/odoo
-docker compose up -d
+cd ~/drivenow
+python3 app.py          # ou: docker compose up -d --build
 docker compose ps
 ```
 
-Os dois contentores (`odoo-db-1` e `odoo-odoo-1`) devem estar **Up**. A primeira vez demora uns minutos a descarregar as imagens.
+Os contentores `drivenow-odoo-db-1` e `drivenow-odoo-1` (projeto `drivenow` no Docker Desktop) devem estar **Up**. A primeira vez demora uns minutos a descarregar as imagens.
 
 Abrir no browser: **http://localhost:8069**
 
@@ -113,18 +116,18 @@ A ordem é obrigatória: cada veículo depende de um modelo, e cada modelo de um
 ```bash
 cd ~/drivenow
 git pull
-cd infra/odoo
+docker compose exec -T odoo odoo -d drivenow -u drivenow_oficina --db_host=odoo-db --db_user=odoo --db_password=odoo --stop-after-init --no-http
 docker compose restart odoo
 ```
 
-Depois, no Odoo (em modo de programador): **Apps** → procurar **DriveNow** → ⋮ → **Atualizar**.
+(`-d` = nome da base: `drivenow` na torre, `DriveNow` no portátil; `-u` = módulo a atualizar, ex.: `drivenow_danos`.) Também se pode fazer no Odoo, em modo de programador: **Apps** → procurar **DriveNow** → ⋮ → **Atualizar**.
 
 ## Comandos úteis
 
-| Ação | Comando (em `~/drivenow/infra/odoo`) |
+| Ação | Comando (em `~/drivenow`) |
 |---|---|
-| Arrancar | `docker compose up -d` |
-| Parar | `docker compose down` |
+| Arrancar tudo | `python3 app.py` (ou `docker compose up -d`) |
+| Parar tudo | `python3 app.py parar` (ou `docker compose stop`) |
 | Estado | `docker compose ps` |
 | Ver logs do Odoo | `docker compose logs -f odoo` |
 | Reiniciar o Odoo | `docker compose restart odoo` |

@@ -1,0 +1,188 @@
+@startuml 9 - Modelo de dados
+title DriveNow - 9. Modelo de dados do backend (PostgreSQL) e ligações aos ERPs (v3)
+
+hide circle
+hide empty methods
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor White
+  BorderColor #555555
+}
+
+package "Backend DriveNow (PostgreSQL)" {
+
+  entity "utilizador" as utilizador {
+    * id : bigint <<PK>>
+    --
+    * nome : varchar
+    * email : varchar <<único>>
+    nif : varchar
+    telefone : varchar
+    {field} password_hash : varchar (BCrypt)
+    termos_aceites_em : timestamp
+    moloni_cliente_id : bigint
+    sap_draft_uuid : varchar(36)
+    sap_business_partner_id : varchar
+    apagada_em : timestamp
+    * criado_em : timestamp
+  }
+
+  entity "meio_pagamento" as meio {
+    * id : bigint <<PK>>
+    --
+    * utilizador_id : bigint <<FK, único>>
+    * tipo : CARTAO | CONTA_BANCARIA
+    * titular : varchar
+    marca : varchar
+    * ultimos_digitos : varchar(4)
+    validade : varchar
+    recusa_simulada : boolean
+    * atualizado_em : timestamp
+  }
+
+  entity "reserva" as reserva {
+    * id : bigint <<PK>>
+    --
+    * utilizador_id : bigint <<FK>>
+    * viatura_odoo_id : bigint
+    matricula : varchar
+    * estado : RESERVADA | EM_CURSO | CONCLUIDA | CANCELADA
+    * criada_em : timestamp
+    inicio_viagem, fim_viagem : timestamp
+    taxa_entrada, preco_minuto, preco_km : numeric(10,2)
+    km_inicial, km_final, km_viagem : double
+    lat_inicial, lng_inicial, lat_final, lng_final : double
+    minutos : bigint
+    valor_viagem, valor_km : numeric(10,2)
+    * total_penalizacoes : numeric(10,2)
+    total : numeric(10,2)
+    estado_pagamento : PENDENTE | PAGO | EM_DIVIDA
+    pagamento_descricao : varchar
+    estado_fatura : PENDENTE | RASCUNHO | EMITIDA | ERRO
+    moloni_documento_id : bigint
+    fatura_tipo : FR | DI
+    fatura_numero : varchar(40)
+    fatura_pdf_url : varchar(1000)
+    fatura_erro : varchar(2000)
+  }
+
+  entity "relato" as relato {
+    * id : bigint <<PK>>
+    --
+    * reserva_id : bigint <<FK>>
+    * tipo : INICIO | FIM
+    observacoes : varchar(2000)
+    * criado_em : timestamp
+    ..
+    único por (reserva_id, tipo)
+  }
+
+  entity "relato_dano" as dano {
+    * id : bigint <<PK>>
+    --
+    * relato_id : bigint <<FK>>
+    * tipo_dano_odoo_id : bigint
+    nome_tipo : varchar
+    descricao : varchar(1000)
+    * penalizacao : numeric(10,2)
+    {field} reserva_responsavel_id : bigint (condutor anterior)
+    nota : varchar(500)
+    odoo_registo_id : bigint
+    estado_fatura : PENDENTE | RASCUNHO | EMITIDA | ERRO
+    moloni_documento_id : bigint
+    fatura_erro : varchar(2000)
+  }
+
+  entity "cobranca" as cobranca {
+    * id : bigint <<PK>>
+    --
+    * utilizador_id : bigint
+    * reserva_id : bigint
+    relato_id : bigint
+    * tipo : VIAGEM | PENALIZACAO
+    * valor : numeric(10,2)
+    * estado : PAGA | EM_DIVIDA
+    meio_descricao : varchar
+    motivo_recusa : varchar
+    tentativas : int
+    * criada_em : timestamp
+    paga_em : timestamp
+  }
+
+  entity "trajeto" as trajeto {
+    * reserva_id : bigint <<PK>>
+    --
+    {field} * pontos : text (rota OSRM)
+    distancia_km : double
+    duracao_min : double
+    * criado_em : timestamp
+  }
+
+  entity "posicao_viatura" as posicao {
+    * viatura_odoo_id : bigint <<PK>>
+    --
+    * latitude : double
+    * longitude : double
+    * atualizada_em : timestamp
+  }
+}
+
+package "Odoo 19 (frota, danos, oficina)" {
+  entity "fleet.vehicle" as o_vehicle {
+    {field} carro: matrícula, modelo, km,
+    {field} km da próxima revisão
+  }
+  entity "fleet.service.type" as o_tipo {
+    {field} tipo de dano: custo,
+    {field} se imobiliza o carro
+  }
+  entity "fleet.vehicle.log.services" as o_servico {
+    {field} dano ou revisão do carro,
+    {field} peças usadas
+  }
+}
+
+package "Moloni (empresa DriveNow)" {
+  entity "customers" as m_cliente {
+    {field} cliente: nome, NIF,
+    {field} email, telefone
+  }
+  entity "internalDocuments" as m_doc {
+    {field} documento interno da viagem
+    {field} ou da penalização (série M)
+  }
+}
+
+package "SAP s20 (MD_BUSINESSPARTNER_SRV)" {
+  entity "C_BusinessPartner (rascunho)" as s_bp {
+    {field} cliente: nome, NIF (PT0),
+    {field} email, telemóvel, morada
+  }
+}
+
+utilizador ||--o| meio
+utilizador ||--o{ reserva
+reserva ||--o{ relato
+relato ||--o{ dano
+reserva ||--o| trajeto
+utilizador ||--o{ cobranca
+reserva ||--o{ cobranca
+
+reserva }o..|| o_vehicle
+posicao |o..|| o_vehicle
+dano }o..|| o_tipo
+dano |o..o| o_servico
+utilizador |o..o| m_cliente
+reserva |o..o| m_doc
+dano }o..o| m_doc
+utilizador |o..o| s_bp
+
+legend bottom left
+  Linhas cheias: ligações entre tabelas do backend.
+  Linhas a tracejado: campos *_odoo_id, moloni_* e sap_draft_uuid, que guardam o identificador do registo no ERP
+  (não são chaves estrangeiras). reserva_responsavel_id aponta para a reserva do condutor anterior.
+  sap_business_partner_id fica vazio: no s20 o cliente não pode ser ativado, só existe o rascunho.
+endlegend
+
+@enduml
