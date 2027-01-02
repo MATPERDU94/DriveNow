@@ -18,3 +18,6 @@ cd ~/drivenow && docker compose exec -T odoo odoo -d drivenow -u drivenow_oficin
 
 # Uma só vez por PC, ao passar da organização antiga (um docker-compose por pasta) para o projeto drivenow
 cd ~/drivenow && ./docker_migrar.sh
+
+# Cópia de segurança do Odoo (base + ficheiros) para infra/odoo/backup/drivenow_<data>.zip; restaurar em http://localhost:8069/web/database/manager
+cd ~/drivenow && ./backup_odoo.sh
